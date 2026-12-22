@@ -1,0 +1,32 @@
+{
+  "projeto": "P09",
+  "limites": { "modelo":"M4", "sensibilidade":"interno", "maxTokensResposta":3000 },
+  "programador": "U005",
+  "missao": {
+    "tipo": "testes",
+    "detalhes": {
+      "nivel": "unitario",
+      "casosACobrir": [
+        "Carrinho vazio devolve total 0",
+        "Desconto de 10% aplicado acima de 50 EUR",
+        "Quantidade negativa lança erro"
+      ],
+      "framework": "jest"
+    }
+  },
+  "ficheiros": [ {
+      "caminho": "src\/carrinho\/calcularTotal.ts",
+      "excertos": [ {
+          "linhaFim": 5,
+          "linhaInicio": 1,
+          "codigo": "\nexport function calcularTotal(itens: Item[]): number {\n  if (itens.some(i => i.quantidade < 0)) throw new Error(\"quantidade inválida\");\n  const bruto = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);\n  return bruto > 50 ? bruto * 0.9 : bruto;\n}\n"
+        } ]
+    } ],
+  "linguagem": "typescript",
+  "equipa": "T05",
+  "submetidaEm": "2026-12-21T15:10:00",
+  "resumo": "Gerar testes unitários Jest para calcularTotal do carrinho",
+  "templateVersao": 2,
+  "codigo": "R000002",
+  "versaoVocabulario": "1.0"
+}

@@ -1,0 +1,27 @@
+{
+  "projeto": "P06",
+  "limites": { "modelo":"M3", "sensibilidade":"interno", "maxTokensResposta":3000 },
+  "programador": "U003",
+  "missao": {
+    "tipo": "refatorizacao",
+    "detalhes": {
+      "preservarInterface": true,
+      "objetivos": [ "desempenho", "legibilidade" ]
+    }
+  },
+  "ficheiros": [ {
+      "caminho": "sql\/vendas_mensais.sql",
+      "excertos": [ {
+          "linhaFim": 6,
+          "linhaInicio": 1,
+          "codigo": "\nSELECT c.nome, SUM(v.valor) AS total\nFROM vendas v, clientes c\nWHERE v.cliente_id = c.id\n  AND YEAR(v.data) = 2026\nGROUP BY c.nome\nHAVING SUM(v.valor) > 1000;\n"
+        } ]
+    } ],
+  "linguagem": "sql",
+  "equipa": "T03",
+  "submetidaEm": "2026-12-21T16:00:00",
+  "resumo": "Otimizar a consulta de vendas mensais por cliente",
+  "templateVersao": 2,
+  "codigo": "R000003",
+  "versaoVocabulario": "1.0"
+}

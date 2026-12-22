@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<f:veredicto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://nortecsoft.pt/farol/v1 ../../xsd/v1/farol-veredicto.xsd"
+    xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" solicitacao="R000001"
+    avaliadoEm="2026-12-21T15:00:00">
+    <f:desfecho>rejeitado</f:desfecho>
+    <f:nota>A correção proposta não trata o caso do cliente nulo.</f:nota>
+</f:veredicto>

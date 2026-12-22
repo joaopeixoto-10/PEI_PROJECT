@@ -1,0 +1,38 @@
+{
+   "linguagem": "bash",
+   "limites": {
+      "sensibilidade": "interno",
+      "maxTokensResposta": 3000,
+      "modelo": "M3"
+   },
+   "projeto": "P12",
+   "versaoVocabulario": "1.0",
+   "programador": "U006",
+   "templateVersao": 2,
+   "ficheiros": [
+      {
+         "caminho": "scripts\/deploy.sh",
+         "excertos": [
+            {
+               "linhaFim": 6,
+               "linhaInicio": 1,
+               "codigo": "\n#!\/bin\/bash\nDB_PASSWORD=\"Nortec2026!\"\nAMBIENTE=$1\necho \"A fazer deploy para $AMBIENTE\"\nssh deploy@servidor \"cd \/apps && .\/atualizar.sh $AMBIENTE\"\nmysql -u admin -p$DB_PASSWORD -e \"UPDATE versoes SET ativa=1\"\n"
+            }
+         ]
+      }
+   ],
+   "submetidaEm": "2026-12-24T19:31:00",
+   "codigo": "R000005",
+   "equipa": "T06",
+   "missao": {
+      "detalhes": {
+         "referencia": "owasp_top10",
+         "categorias": [
+            "segredos_expostos",
+            "injecao"
+         ]
+      },
+      "tipo": "seguranca"
+   },
+   "resumo": "Rever o script de deploy à procura de segredos expostos e injeção"
+}

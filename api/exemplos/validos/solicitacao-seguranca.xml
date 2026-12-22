@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<f:solicitacao xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://nortecsoft.pt/farol/v1 ../../xsd/v1/farol-solicitacao.xsd"
+    xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" codigo="R000005"
+    submetidaEm="2026-12-24T19:31:00">
+    <f:autoria programador="U006" equipa="T06" projeto="P12"/>
+    <f:missao>
+        <f:seguranca>
+            <f:categoria>segredos_expostos</f:categoria>
+            <f:categoria>injecao</f:categoria>
+            <f:referencia>owasp_top10</f:referencia>
+        </f:seguranca>
+    </f:missao>
+    <f:contexto linguagem="bash">
+        <f:ficheiro caminho="scripts/deploy.sh">
+            <f:excerto linhaInicio="1" linhaFim="6"><![CDATA[
+#!/bin/bash
+DB_PASSWORD="Nortec2026!"
+AMBIENTE=$1
+echo "A fazer deploy para $AMBIENTE"
+ssh deploy@servidor "cd /apps && ./atualizar.sh $AMBIENTE"
+mysql -u admin -p$DB_PASSWORD -e "UPDATE versoes SET ativa=1"
+]]></f:excerto>
+        </f:ficheiro>
+    </f:contexto>
+    <f:limites modelo="M3" maxTokensResposta="3000" sensibilidade="interno"/>
+    <f:template versao="2"/>
+    <f:resumo>Rever o script de deploy à procura de segredos expostos e injeção</f:resumo>
+</f:solicitacao>

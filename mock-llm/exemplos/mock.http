@@ -1,0 +1,53 @@
+# Exemplos de invocação do mock (extensão REST Client do VS Code: "Send Request" por cima de cada pedido)
+@mock = http://localhost:4000
+
+### 1. Modelos disponíveis
+GET {{mock}}/v1/modelos
+
+### 2. Pedido de resposta (200)
+POST {{mock}}/v1/respostas
+Content-Type: application/json
+
+{
+  "modeloId": "M2",
+  "tipoTarefa": "correcao",
+  "prompt": "Corrigir NullPointerException no serviço de faturação ao processar notas de crédito."
+}
+
+### 3. O mesmo pedido dá sempre o mesmo resultado (repetir o pedido 2 e comparar)
+POST {{mock}}/v1/respostas
+Content-Type: application/json
+
+{
+  "modeloId": "M2",
+  "tipoTarefa": "correcao",
+  "prompt": "Corrigir NullPointerException no serviço de faturação ao processar notas de crédito."
+}
+
+### 4. Geração de testes com outro modelo (200)
+POST {{mock}}/v1/respostas
+Content-Type: application/json
+
+{
+  "modeloId": "M4",
+  "tipoTarefa": "testes",
+  "prompt": "Gerar testes unitários para a função calcularIva(valor, taxa)."
+}
+
+### 5. Modelo desconhecido (404)
+POST {{mock}}/v1/respostas
+Content-Type: application/json
+
+{ "modeloId": "M9", "tipoTarefa": "correcao", "prompt": "teste" }
+
+### 6. Tipo de tarefa desconhecido (400)
+POST {{mock}}/v1/respostas
+Content-Type: application/json
+
+{ "modeloId": "M1", "tipoTarefa": "traducao", "prompt": "teste" }
+
+### 7. Sem prompt (400)
+POST {{mock}}/v1/respostas
+Content-Type: application/json
+
+{ "modeloId": "M1", "tipoTarefa": "explicacao" }

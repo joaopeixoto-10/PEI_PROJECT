@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SEM DESFECHO -->
+<f:veredicto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="https://nortecsoft.pt/farol/v1 ../../xsd/v1/farol-veredicto.xsd"
+ xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" solicitacao="R000002"
+ avaliadoEm="2026-12-21T17:00:00">
+    <f:balancoTestes gerados="12" passaram="10"/>
+    <f:nota>Dois testes de fronteira precisaram de ajuste no valor do desconto.</f:nota>
+</f:veredicto>

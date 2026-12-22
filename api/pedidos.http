@@ -1,0 +1,8 @@
+### Consulta de exemplo
+GET http://localhost:3000/estatisticas/estados?desde=2026-01-01
+
+### Pedido de assistência (substituir pelo XML do vocabulário do grupo)
+POST http://localhost:3000/pedidos
+Content-Type: application/xml
+
+<pedido>...</pedido>

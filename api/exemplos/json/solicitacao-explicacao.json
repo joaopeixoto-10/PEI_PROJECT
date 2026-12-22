@@ -1,0 +1,35 @@
+{
+   "linguagem": "typescript",
+   "limites": {
+      "sensibilidade": "interno",
+      "maxTokensResposta": 3000,
+      "modelo": "M1"
+   },
+   "projeto": "P01",
+   "versaoVocabulario": "1.0",
+   "programador": "U001",
+   "templateVersao": 2,
+   "ficheiros": [
+      {
+         "caminho": "src\/hooks\/useAutenticacao.ts",
+         "excertos": [
+            {
+               "linhaFim": 9,
+               "linhaInicio": 1,
+               "codigo": "\nexport function useAutenticacao() {\n  const [utilizador, setUtilizador] = useState<Utilizador | null>(null);\n  useEffect(() => {\n    const token = localStorage.getItem(\"token\");\n    if (token && !expirou(token)) setUtilizador(descodificar(token));\n  }, []);\n  const sair = () => { localStorage.removeItem(\"token\"); setUtilizador(null); };\n  return { utilizador, autenticado: utilizador !== null, sair };\n}\n"
+            }
+         ]
+      }
+   ],
+   "submetidaEm": "2026-12-21T16:30:00",
+   "codigo": "R000004",
+   "equipa": "T01",
+   "missao": {
+      "detalhes": {
+         "formato": "comentarios",
+         "publicoAlvo": "estagiario"
+      },
+      "tipo": "explicacao"
+   },
+   "resumo": "Explicar o hook de autenticação a um estagiário"
+}

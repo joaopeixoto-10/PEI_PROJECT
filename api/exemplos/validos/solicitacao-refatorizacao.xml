@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<f:solicitacao xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://nortecsoft.pt/farol/v1 ../../xsd/v1/farol-solicitacao.xsd"
+    xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" codigo="R000003"
+    submetidaEm="2026-12-21T16:00:00">
+    <f:autoria programador="U003" equipa="T03" projeto="P06"/>
+    <f:missao>
+        <f:refatorizacao>
+            <f:objetivo>desempenho</f:objetivo>
+            <f:objetivo>legibilidade</f:objetivo>
+            <f:preservarInterface>true</f:preservarInterface>
+        </f:refatorizacao>
+    </f:missao>
+    <f:contexto linguagem="sql">
+        <f:ficheiro caminho="sql/vendas_mensais.sql">
+            <f:excerto linhaInicio="1" linhaFim="6"><![CDATA[
+SELECT c.nome, SUM(v.valor) AS total
+FROM vendas v, clientes c
+WHERE v.cliente_id = c.id
+  AND YEAR(v.data) = 2026
+GROUP BY c.nome
+HAVING SUM(v.valor) > 1000;
+]]></f:excerto>
+        </f:ficheiro>
+    </f:contexto>
+    <f:limites modelo="M3" maxTokensResposta="3000" sensibilidade="interno"/>
+    <f:template versao="2"/>
+    <f:resumo>Otimizar a consulta de vendas mensais por cliente</f:resumo>
+</f:solicitacao>

@@ -1,0 +1,8 @@
+{
+  "name": "mock-llm",
+  "version": "1.0.0",
+  "description": "Serviço web que simula um fornecedor de LLM (TP de PEI). Não alterar.",
+  "main": "servidor.js",
+  "scripts": { "start": "node servidor.js" },
+  "dependencies": { "express": "^5.1.0" }
+}

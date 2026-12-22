@@ -1,0 +1,36 @@
+{
+   "linguagem": "java",
+   "limites": {
+      "sensibilidade": "confidencial",
+      "maxTokensResposta": 2000,
+      "modelo": "M5"
+   },
+   "projeto": "P07",
+   "versaoVocabulario": "1.0",
+   "programador": "U004",
+   "templateVersao": 2,
+   "ficheiros": [
+      {
+         "caminho": "src\/main\/java\/pt\/nortecsoft\/PagamentoService.java",
+         "excertos": [
+            {
+               "linhaFim": 95,
+               "linhaInicio": 80,
+               "codigo": "\nif (token.getExpiracao() < agora && cliente != null) {\n    return pagamento.getValor();\n}\n"
+            }
+         ]
+      }
+   ],
+   "submetidaEm": "2026-12-21T14:30:00",
+   "codigo": "R000001",
+   "equipa": "T04",
+   "missao": {
+      "detalhes": {
+         "mensagemErro": "NullPointerException em PagamentoService.java:88",
+         "comportamentoEsperado": "Devolver 404 quando o token expirou",
+         "passosReproducao": null
+      },
+      "tipo": "correcao"
+   },
+   "resumo": "Corrigir NPE no gateway de pagamentos quando o token expirou"
+}

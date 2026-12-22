@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- INVÁLIDO POIS A VERSÃO ESTÁ ERRADA! -->
+<f:solicitacao xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="https://nortecsoft.pt/farol/v1 ../../xsd/v1/farol-solicitacao.xsd"
+ xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="2.0" codigo="R000001"
+ submetidaEm="2026-12-21T14:30:00">
+    <f:autoria programador="U004" equipa="T04" projeto="P07"/>
+    <f:missao>
+        <f:correcao>
+            <f:mensagemErro>NullPointerException em PagamentoService.java:88</f:mensagemErro>
+            <f:comportamentoEsperado>Devolver 404 quando o token expirou</f:comportamentoEsperado>
+        </f:correcao>
+    </f:missao>
+    <f:contexto linguagem="java">
+        <f:ficheiro caminho="src/main/java/pt/nortecsoft/PagamentoService.java">
+            <f:excerto linhaInicio="80" linhaFim="95"><![CDATA[
+if (token.getExpiracao() < agora && cliente != null) {
+    return pagamento.getValor();
+}
+]]></f:excerto>
+        </f:ficheiro>
+    </f:contexto>
+    <f:limites modelo="M5" maxTokensResposta="2000" sensibilidade="confidencial"/>
+    <f:template versao="2"/>
+    <f:resumo>Corrigir NPE no gateway de pagamentos quando o token expirou</f:resumo>
+</f:solicitacao>

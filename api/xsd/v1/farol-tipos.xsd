@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="https://nortecsoft.pt/farol/v1"
+    xmlns:f="https://nortecsoft.pt/farol/v1"
+    elementFormDefault="qualified">
+    
+    <!-- Código de uma solicitação: R seguido de 6 dígitos -->
+    <xs:simpleType name="CodigoSolicitacao">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="R[0-9]{6}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Classificação dos dados enviados -->
+    <xs:simpleType name="Sensibilidade">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="publico"/>
+            <xs:enumeration value="interno"/>
+            <xs:enumeration value="confidencial"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Código de um programador -->
+    <xs:simpleType name="CodigoProgramador">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="U[0-9]{3}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Código da equipa -->
+    <xs:simpleType name="CodigoEquipa">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="T[0-9]{2}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Código do Projeto -->
+    <xs:simpleType name="CodigoProjeto">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="P[0-9]{2}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Código modelo -->
+    <xs:simpleType name="CodigoModelo">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="M[0-9]{1,2}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Versão vocabulário -->
+    <xs:simpleType name="VersaoVocabulario">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="1\.[0-9]+"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Classificação do tipo de missão -->
+    <xs:simpleType name="TipoMissao">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="correcao"/>
+            <xs:enumeration value="refatorizacao"/>
+            <xs:enumeration value="testes"/>
+            <xs:enumeration value="explicacao"/>
+            <xs:enumeration value="seguranca"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Tipo de linguagem -->
+    <xs:simpleType name="Linguagem">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="java"/>
+            <xs:enumeration value="typescript"/>
+            <xs:enumeration value="javascript"/>
+            <xs:enumeration value="python"/>
+            <xs:enumeration value="kotlin"/>
+            <xs:enumeration value="swift"/>
+            <xs:enumeration value="csharp"/>
+            <xs:enumeration value="sql"/>
+            <xs:enumeration value="bash"/>
+            <xs:enumeration value="yaml"/>
+            <xs:enumeration value="css"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Desfecho -->
+    <xs:simpleType name="Desfecho">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="aceite"/>
+            <xs:enumeration value="aceite_com_alteracoes"/>
+            <xs:enumeration value="rejeitado"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Texto curto: 1 a 300 caracteres -->
+    <xs:simpleType name="TextoCurto">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="300"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    
+    <!-- Texto longo: 1 a 2000 caracteres -->
+    <xs:simpleType name="TextoLongo">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="2000"/>                           
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Contagem de testes -->
+    <xs:simpleType name="ContagemTestes">
+        <xs:restriction base="xs:nonNegativeInteger">
+            <xs:maxInclusive value="500"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+    <!-- Instantes -->
+    <xs:simpleType name="Instante">
+        <xs:restriction base="xs:dateTime"/>
+    </xs:simpleType>
+</xs:schema>

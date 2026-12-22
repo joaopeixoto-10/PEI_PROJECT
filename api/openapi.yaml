@@ -1,0 +1,68 @@
+# Especificação OpenAPI da API (documentação em http://localhost:3000/docs).
+# Cada nova rota deve ser acrescentada aqui.
+openapi: 3.1.0
+info:
+  title: Gateway de IA da NortecSoft — Grupo XX
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /pedidos:
+    post:
+      summary: Submeter um pedido de assistência (a implementar)
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema: { type: string }
+      responses:
+        "501": { $ref: "#/components/responses/Erro" }
+  /avaliacoes:
+    post:
+      summary: Submeter a avaliação de uma resposta (a implementar)
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema: { type: string }
+      responses:
+        "501": { $ref: "#/components/responses/Erro" }
+  /estatisticas/estados:
+    get:
+      summary: Número de pedidos por estado (exemplo)
+      parameters:
+        - name: desde
+          in: query
+          description: Data inicial (inclusive)
+          schema: { type: string, format: date }
+        - name: ate
+          in: query
+          description: Data final (exclusive)
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Lista de estados com o número de pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    estado: { type: string }
+                    pedidos: { type: integer }
+        "400": { $ref: "#/components/responses/Erro" }
+components:
+  schemas:
+    Erro:
+      type: object
+      properties:
+        erro: { type: string }
+        mensagem: { type: string }
+      required: [erro, mensagem]
+  responses:
+    Erro:
+      description: Erro
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }

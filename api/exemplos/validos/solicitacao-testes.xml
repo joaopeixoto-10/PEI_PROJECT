@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<f:solicitacao xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://nortecsoft.pt/farol/v1 ../../xsd/v1/farol-solicitacao.xsd"
+    xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" codigo="R000002"
+    submetidaEm="2026-12-21T15:10:00">
+    <f:autoria programador="U005" equipa="T05" projeto="P09"/>
+    <f:missao>
+        <f:testes>
+            <f:framework>jest</f:framework>
+            <f:nivel>unitario</f:nivel>
+            <f:casoACobrir>Carrinho vazio devolve total 0</f:casoACobrir>
+            <f:casoACobrir>Desconto de 10% aplicado acima de 50 EUR</f:casoACobrir>
+            <f:casoACobrir>Quantidade negativa lança erro</f:casoACobrir>
+        </f:testes>
+    </f:missao>
+    <f:contexto linguagem="typescript">
+        <f:ficheiro caminho="src/carrinho/calcularTotal.ts">
+            <f:excerto linhaInicio="1" linhaFim="5"><![CDATA[
+export function calcularTotal(itens: Item[]): number {
+  if (itens.some(i => i.quantidade < 0)) throw new Error("quantidade inválida");
+  const bruto = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
+  return bruto > 50 ? bruto * 0.9 : bruto;
+}
+]]></f:excerto>
+        </f:ficheiro>
+    </f:contexto>
+    <f:limites modelo="M4" maxTokensResposta="3000" sensibilidade="interno"/>
+    <f:template versao="2"/>
+    <f:resumo>Gerar testes unitários Jest para calcularTotal do carrinho</f:resumo>
+</f:solicitacao>

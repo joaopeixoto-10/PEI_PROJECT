@@ -1,0 +1,8 @@
+{
+  "testes": { "passaram":10, "gerados":12 },
+  "solicitacao": "R000002",
+  "avaliadoEm": "2026-12-21T17:00:00",
+  "nota": "Dois testes de fronteira precisaram de ajuste no valor do desconto.",
+  "desfecho": "aceite_com_alteracoes",
+  "versaoVocabulario": "1.0"
+}

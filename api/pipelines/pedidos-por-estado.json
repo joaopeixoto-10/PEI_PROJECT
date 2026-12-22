@@ -1,0 +1,25 @@
+[
+  {
+    "$match": {}
+  },
+  {
+    "$group": {
+      "_id": "$estado",
+      "pedidos": {
+        "$sum": 1
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "estado": "$_id",
+      "pedidos": 1
+    }
+  },
+  {
+    "$sort": {
+      "pedidos": -1
+    }
+  }
+]

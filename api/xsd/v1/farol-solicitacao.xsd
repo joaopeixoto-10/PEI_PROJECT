@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="https://nortecsoft.pt/farol/v1"
+    xmlns:f="https://nortecsoft.pt/farol/v1"
+    elementFormDefault="qualified">
+    
+    <!-- Traz os tipos comuns: é aqui que se reutilizam -->
+    <xs:include schemaLocation="farol-tipos.xsd"/>
+    
+    <!-- Elemento raiz -->
+    <xs:element name="solicitacao">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="autoria"  type="f:Autoria"/>
+                <xs:element name="missao"   type="f:Missao"/>
+                <xs:element name="contexto" type="f:Contexto"/>
+                <xs:element name="limites"  type="f:Limites"/>
+                <xs:element name="template" type="f:Template"/>
+                <xs:element name="resumo"   type="f:TextoCurto"/>
+            </xs:sequence>
+            <xs:attribute name="versaoVocabulario" type="f:VersaoVocabulario" use="required"/>
+            <xs:attribute name="codigo"            type="f:CodigoSolicitacao" use="required"/>
+            <xs:attribute name="submetidaEm"       type="f:Instante"          use="required"/>
+        </xs:complexType>
+    </xs:element>
+    
+    <!-- autoria: elemento vazio, só com atributos -->
+    <xs:complexType name="Autoria">
+        <xs:attribute name="programador" type="f:CodigoProgramador" use="required"/>
+        <xs:attribute name="equipa"      type="f:CodigoEquipa"      use="required"/>
+        <xs:attribute name="projeto"     type="f:CodigoProjeto"     use="required"/>
+    </xs:complexType>
+    
+    <!-- Limites -->
+    <xs:complexType name="Limites">
+        <xs:attribute name="modelo" type="f:CodigoModelo" use="required"/>
+        <xs:attribute name="sensibilidade" type="f:Sensibilidade" use="required"/>
+        <xs:attribute name="maxTokensResposta" use="required">
+            <xs:simpleType>
+                <xs:restriction base="xs:positiveInteger">
+                    <xs:maxInclusive value="32000"/>  
+                </xs:restriction>
+            </xs:simpleType>
+        </xs:attribute>
+    </xs:complexType>
+    
+    <!-- Template -->
+    <xs:complexType name="Template">
+        <xs:attribute name="versao" use="required">
+            <xs:simpleType>
+                <xs:restriction base="xs:positiveInteger">
+                    <xs:maxInclusive value="9"/>
+                </xs:restriction>
+            </xs:simpleType>
+        </xs:attribute>
+    </xs:complexType>
+    
+    <!-- missao: exatamente um tipo de tarefa -->
+    <xs:complexType name="Missao">
+        <xs:choice>
+            <xs:element name="correcao"      type="f:MissaoCorrecao"/>
+            <xs:element name="refatorizacao" type="f:MissaoRefatorizacao"/>
+            <xs:element name="testes"        type="f:MissaoTestes"/>
+            <xs:element name="explicacao"    type="f:MissaoExplicacao"/>
+            <xs:element name="seguranca"     type="f:MissaoSeguranca"/>
+        </xs:choice>
+    </xs:complexType>
+    
+    <!-- correção de erro -->
+    <xs:complexType name="MissaoCorrecao">
+        <xs:sequence>
+            <xs:element name="mensagemErro"          type="f:TextoLongo"/>
+            <xs:element name="comportamentoEsperado" type="f:TextoLongo"/>
+            <xs:element name="passosReproducao"      type="f:TextoLongo" minOccurs="0"/>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+    
+    <!-- refatorização: um ou mais objetivos -->
+    <xs:complexType name="MissaoRefatorizacao">
+        <xs:sequence>
+            <xs:element name="objetivo" maxOccurs="unbounded">
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:enumeration value="legibilidade"/>
+                        <xs:enumeration value="desempenho"/>
+                        <xs:enumeration value="duplicacao"/>
+                        <xs:enumeration value="modularidade"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="preservarInterface" type="xs:boolean"/>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+    
+    <!-- geração de testes: framework, nível e 1 a 20 casos -->
+    <xs:complexType name="MissaoTestes">
+        <xs:sequence>
+            <xs:element name="framework">
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:enumeration value="junit"/>
+                        <xs:enumeration value="pytest"/>
+                        <xs:enumeration value="jest"/>
+                        <xs:enumeration value="xunit"/>
+                        <xs:enumeration value="xctest"/>
+                        <xs:enumeration value="kotest"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="nivel">
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:enumeration value="unitario"/>
+                        <xs:enumeration value="integracao"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="casoACobrir" type="f:TextoCurto" maxOccurs="20"/>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+    
+    <!-- explicação / documentação -->
+    <xs:complexType name="MissaoExplicacao">
+        <xs:sequence>
+            <xs:element name="publicoAlvo">
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:enumeration value="estagiario"/>
+                        <xs:enumeration value="junior"/>
+                        <xs:enumeration value="pleno"/>
+                        <xs:enumeration value="senior"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="formato">
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:enumeration value="comentarios"/>
+                        <xs:enumeration value="readme"/>
+                        <xs:enumeration value="resumo"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+    
+    <!-- revisão de segurança: uma ou mais categorias e referência opcional -->
+    <xs:complexType name="MissaoSeguranca">
+        <xs:sequence>
+            <xs:element name="categoria" maxOccurs="unbounded">
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:enumeration value="injecao"/>
+                        <xs:enumeration value="xss"/>
+                        <xs:enumeration value="autenticacao"/>
+                        <xs:enumeration value="controlo_acesso"/>
+                        <xs:enumeration value="segredos_expostos"/>
+                        <xs:enumeration value="criptografia"/>
+                        <xs:enumeration value="dependencias"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:element name="referencia" minOccurs="0">
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:enumeration value="owasp_top10"/>
+                        <xs:enumeration value="cwe_top25"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
+            <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+    
+    <!-- contexto: linguagem e 1 a 10 ficheiros -->
+    <xs:complexType name="Contexto">
+        <xs:sequence>
+            <xs:element name="ficheiro" type="f:Ficheiro" maxOccurs="10"/>
+        </xs:sequence>
+        <xs:attribute name="linguagem" type="f:Linguagem" use="required"/>
+    </xs:complexType>
+    
+    <!-- ficheiro: caminho e 1 a 5 excertos -->
+    <xs:complexType name="Ficheiro">
+        <xs:sequence>
+            <xs:element name="excerto" type="f:Excerto" maxOccurs="5"/>
+        </xs:sequence>
+        <xs:attribute name="caminho" type="f:TextoCurto" use="required"/>
+    </xs:complexType>
+    
+    <!-- excerto: texto (o código) com atributos -->
+    <xs:complexType name="Excerto">
+        <xs:simpleContent>
+            <xs:extension base="xs:string">
+                <xs:attribute name="linhaInicio" type="xs:positiveInteger" use="required"/>
+                <xs:attribute name="linhaFim"    type="xs:positiveInteger" use="required"/>
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+</xs:schema>

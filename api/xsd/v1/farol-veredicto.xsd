@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="https://nortecsoft.pt/farol/v1"
+    xmlns:f="https://nortecsoft.pt/farol/v1"
+    elementFormDefault="qualified">
+    
+    <!-- Reutiliza os mesmos tipos da solicitação -->
+    <xs:include schemaLocation="farol-tipos.xsd"/>
+    
+    <!-- Elemento raiz -->
+    <xs:element name="veredicto">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="desfecho"      type="f:Desfecho"/>
+                <xs:element name="balancoTestes" type="f:BalancoTestes" minOccurs="0"/>
+                <xs:element name="nota"          type="f:TextoLongo" minOccurs="0"/>
+            </xs:sequence>
+            <xs:attribute name="versaoVocabulario" type="f:VersaoVocabulario" use="required"/>
+            <xs:attribute name="solicitacao"       type="f:CodigoSolicitacao" use="required"/>
+            <xs:attribute name="avaliadoEm"        type="f:Instante" use="required"/>
+        </xs:complexType>
+    </xs:element>
+    
+    <!-- balancoTestes: elemento vazio com dois atributos -->
+    <xs:complexType name="BalancoTestes">
+        <xs:attribute name="gerados" type="f:ContagemTestes" use="required"/>
+        <xs:attribute name="passaram" type="f:ContagemTestes" use="required"/>
+    </xs:complexType>
+    
+</xs:schema>

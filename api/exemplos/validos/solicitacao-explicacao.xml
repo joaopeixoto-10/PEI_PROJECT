@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<f:solicitacao xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://nortecsoft.pt/farol/v1 ../../xsd/v1/farol-solicitacao.xsd"
+    xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" codigo="R000004"
+    submetidaEm="2026-12-21T16:30:00">
+    <f:autoria programador="U001" equipa="T01" projeto="P01"/>
+    <f:missao>
+        <f:explicacao>
+            <f:publicoAlvo>estagiario</f:publicoAlvo>
+            <f:formato>comentarios</f:formato>
+        </f:explicacao>
+    </f:missao>
+    <f:contexto linguagem="typescript">
+        <f:ficheiro caminho="src/hooks/useAutenticacao.ts">
+            <f:excerto linhaInicio="1" linhaFim="9"><![CDATA[
+export function useAutenticacao() {
+  const [utilizador, setUtilizador] = useState<Utilizador | null>(null);
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token && !expirou(token)) setUtilizador(descodificar(token));
+  }, []);
+  const sair = () => { localStorage.removeItem("token"); setUtilizador(null); };
+  return { utilizador, autenticado: utilizador !== null, sair };
+}
+]]></f:excerto>
+        </f:ficheiro>
+    </f:contexto>
+    <f:limites modelo="M1" maxTokensResposta="3000" sensibilidade="interno"/>
+    <f:template versao="2"/>
+    <f:resumo>Explicar o hook de autenticação a um estagiário</f:resumo>
+</f:solicitacao>
