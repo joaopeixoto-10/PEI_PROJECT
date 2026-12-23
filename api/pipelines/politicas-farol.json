@@ -1,0 +1,23 @@
+[
+  { "$lookup": { "from": "op_modelos", "localField": "pedido.modelo", "foreignField": "_id", "as": "modelo" } },
+  { "$unwind": { "path": "$modelo", "preserveNullAndEmptyArrays": true } },
+  { "$lookup": { "from": "op_saldos", "localField": "pedido.chaveSaldo", "foreignField": "_id", "as": "saldo" } },
+  { "$project": {
+      "_id": 0,
+      "equipa": "$_id",
+      "orcamentoMensalEUR": 1,
+      "preco": "$modelo.preco",
+      "gastoNoMesEUR": { "$ifNull": [ { "$first": "$saldo.custoEUR" }, 0 ] },
+      "autorizado": { "$in": [ "$pedido.modelo", "$modelosAutorizados" ] },
+      "sensibilidadeAceite": { "$lte": [ "$pedido.nivelSensibilidade", { "$ifNull": [ "$modelo.nivelSensibilidade", 0 ] } ] }
+  } },
+  { "$set": { "orcamentoDisponivel": { "$lt": [ "$gastoNoMesEUR", "$orcamentoMensalEUR" ] } } },
+  { "$set": { "motivo": { "$switch": {
+      "branches": [
+        { "case": { "$not": [ "$autorizado" ] },          "then": "modelo_nao_autorizado" },
+        { "case": { "$not": [ "$sensibilidadeAceite" ] }, "then": "dados_confidenciais" },
+        { "case": { "$not": [ "$orcamentoDisponivel" ] }, "then": "orcamento_esgotado" }
+      ],
+      "default": null
+  } } } }
+]

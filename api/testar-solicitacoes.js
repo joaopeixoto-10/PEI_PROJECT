@@ -21,6 +21,9 @@ async function enviar(descricao, xml) {
   const cliente = await MongoClient.connect(process.env.MONGODB_URI);
   const solicitacoes = cliente.db(process.env.DB_NAME).collection("op_solicitacoes");
   const inicio = new Date();
+    const saldos = cliente.db(process.env.DB_NAME).collection("op_saldos");
+  const mes = inicio.toISOString().slice(0, 7);
+  const saldosAntes = await saldos.find({ mes }).toArray();
   const ids = ["R000001", "R000002", "R000003", "R000004", "R000005"];
 
   try {
@@ -36,6 +39,8 @@ async function enviar(descricao, xml) {
   } finally {
     await solicitacoes.deleteMany({ _id: { $in: [...ids, "R000099"] } });
     await solicitacoes.deleteMany({ motivoRejeicao: "xsd_invalido", recebidaEm: { $gte: inicio } });
+        await saldos.deleteMany({ mes });                                   // repõe os saldos como estavam
+    if (saldosAntes.length) await saldos.insertMany(saldosAntes);
     await cliente.close();
   }
 })();
