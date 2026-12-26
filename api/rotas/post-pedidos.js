@@ -8,6 +8,7 @@ const { calcularChave } = require("../lib/cache");
 // As pipelines (políticas, cache, ...) ficam em ficheiros JSON próprios na pasta pipelines/ e são importadas aqui:
 const politicas = require("../pipelines/politicas-farol.json");
 const cacheProcurar = require("../pipelines/cache-procurar.json");
+const registoEfeitos = require("../pipelines/registo-efeitos.json");
 
 const NIVEIS = { publico: 1, interno: 2, confidencial: 3 };   // contrato comum: política de sensibilidade
 
@@ -22,6 +23,18 @@ function montarPrompt(conteudo) {
     }
   }
   return partes.join("\n\n");
+}
+
+// Efeitos de um pedido já guardado (pipelines/registo-efeitos.json): recalcula, a partir de op_solicitacoes,
+// o saldo do mês da equipa (op_saldos) e a entrada da cache (op_cache).
+async function registarEfeitos(solicitacoes, equipa, recebidaEm, chaveCache) {
+  const inicioDoMes = new Date(Date.UTC(recebidaEm.getUTCFullYear(), recebidaEm.getUTCMonth(), 1));
+  const inicioDoSeguinte = new Date(Date.UTC(recebidaEm.getUTCFullYear(), recebidaEm.getUTCMonth() + 1, 1));
+  await solicitacoes.aggregate([
+    { $match: { "conteudo.equipa": equipa, recebidaEm: { $gte: inicioDoMes, $lt: inicioDoSeguinte } } },
+    ...registoEfeitos.saldos
+  ]).toArray();
+  await solicitacoes.aggregate([{ $match: { chaveCache } }, ...registoEfeitos.cache]).toArray();
 }
 
 router.post("/solicitacoes", async (req, res) => {
@@ -80,9 +93,8 @@ router.post("/solicitacoes", async (req, res) => {
 
   // Cache (pipelines/cache-procurar.json): se já houve um pedido igual, devolve a resposta guardada
   // sem chamar o modelo. Os tokens e o custo ficam a 0, como nos CSV.
-  const cache = bd.collection("op_cache");
   const chaveCache = calcularChave(conteudo);
-  const [guardada] = await cache.aggregate([{ $match: { _id: chaveCache } }, ...cacheProcurar]).toArray();
+  const [guardada] = await bd.collection("op_cache").aggregate([{ $match: { _id: chaveCache } }, ...cacheProcurar]).toArray();
   if (guardada) {
     const consumo = { tokensEntrada: 0, tokensSaida: 0, custoEUR: 0, latenciaMs: Date.now() - recebidaEm.getTime() };
     await solicitacoes.insertOne({
@@ -90,15 +102,7 @@ router.post("/solicitacoes", async (req, res) => {
       estado: "cache", motivoRejeicao: null, errosValidacao: [],
       consumo, resposta: guardada.resposta, chaveCache
     });
-    await cache.updateOne({ _id: chaveCache }, { $inc: { usos: 1 }, $set: { ultimoUsoEm: new Date() } });
-    await bd.collection("op_saldos").updateOne(
-      { _id: chaveSaldo },
-      {
-        $inc: { pedidos: 1, tokensEntrada: 0, tokensSaida: 0, custoEUR: 0 },
-        $set: { equipa: conteudo.equipa, mes: chaveSaldo.slice(4), orcamentoEUR: avaliacao.orcamentoMensalEUR, atualizadoEm: new Date() }
-      },
-      { upsert: true }
-    );
+    await registarEfeitos(solicitacoes, conteudo.equipa, recebidaEm, chaveCache);
     return res.status(200).json({
       solicitacao: conteudo.codigo,
       estado: "cache",
@@ -137,38 +141,7 @@ router.post("/solicitacoes", async (req, res) => {
   };
   await solicitacoes.insertOne(documento);
 
-  // Saldo do mês da equipa, usado pela política do orçamento no pedido seguinte
-  // (a seguir passa para pipelines/registo-efeitos.json)
-  if (resultado.ok) {
-    await bd.collection("op_saldos").updateOne(
-      { _id: chaveSaldo },
-      {
-        $inc: { pedidos: 1, tokensEntrada: resultado.tokensInput, tokensSaida: resultado.tokensOutput, custoEUR },
-        $set: { equipa: conteudo.equipa, mes: chaveSaldo.slice(4), orcamentoEUR: avaliacao.orcamentoMensalEUR, atualizadoEm: new Date() }
-      },
-      { upsert: true }
-    );
-
-    // Guarda a resposta na cache, para o próximo pedido igual
-    await cache.updateOne(
-      { _id: chaveCache },
-      { $setOnInsert: {
-        modelo: conteudo.limites.modelo,
-        missao: conteudo.missao.tipo,
-        linguagem: conteudo.linguagem,
-        templateVersao: conteudo.templateVersao,
-        resposta: resultado.resposta,
-        tokensEntrada: resultado.tokensInput,
-        tokensSaida: resultado.tokensOutput,
-        custoEUR,
-        solicitacaoOrigem: conteudo.codigo,
-        criadaEm: new Date(),
-        usos: 0,
-        ultimoUsoEm: null
-      } },
-      { upsert: true }
-    );
-  }
+  if (resultado.ok) await registarEfeitos(solicitacoes, conteudo.equipa, recebidaEm, chaveCache);
 
   // 7. Resposta em JSON
   if (!resultado.ok) {
