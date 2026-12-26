@@ -44,6 +44,7 @@ async function enviar(descricao, xml) {
     const saldoT05 = await bd.collection("op_saldos").findOne({ _id: `T05-${mes}` });
     console.log("\nSaldo da T05 depois do pedido aceite:", saldoT05);
   } finally {
+        await cliente.db(process.env.DB_NAME).collection("op_cache").deleteMany({ solicitacaoOrigem: { $in: ids } });
     await bd.collection("op_solicitacoes").deleteMany({ _id: { $in: ids } });
     await bd.collection("op_saldos").deleteMany({ mes });
     if (saldosAntes.length) await bd.collection("op_saldos").insertMany(saldosAntes);

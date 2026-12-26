@@ -4,16 +4,18 @@ const express = require("express");
 const { obterBd } = require("../lib/db");
 const { validarXML, transformarXML } = require("../lib/xml");
 const { chamarModelo } = require("../lib/llm");
+const { calcularChave } = require("../lib/cache");
 // As pipelines (políticas, cache, ...) ficam em ficheiros JSON próprios na pasta pipelines/ e são importadas aqui:
 const politicas = require("../pipelines/politicas-farol.json");
+const cacheProcurar = require("../pipelines/cache-procurar.json");
 
 const NIVEIS = { publico: 1, interno: 2, confidencial: 3 };   // contrato comum: política de sensibilidade
 
 const router = express.Router();
 
-// Texto enviado ao modelo: o resumo e os excertos de código da solicitação.
+// Texto enviado ao modelo: o resumo, os detalhes da missão e os excertos de código da solicitação.
 function montarPrompt(conteudo) {
-  const partes = [conteudo.resumo];
+  const partes = [conteudo.resumo, JSON.stringify(conteudo.missao.detalhes)];
   for (const ficheiro of conteudo.ficheiros) {
     for (const excerto of ficheiro.excertos) {
       partes.push(`// ${ficheiro.caminho} (linhas ${excerto.linhaInicio}-${excerto.linhaFim})\n${excerto.codigo}`);
@@ -76,7 +78,35 @@ router.post("/solicitacoes", async (req, res) => {
     return res.status(403).json({ solicitacao: conteudo.codigo, estado: "rejeitado", motivo: motivoPolitica });
   }
 
-  // (a seguir: cache, com pipelines/cache-procurar.json)
+  // Cache (pipelines/cache-procurar.json): se já houve um pedido igual, devolve a resposta guardada
+  // sem chamar o modelo. Os tokens e o custo ficam a 0, como nos CSV.
+  const cache = bd.collection("op_cache");
+  const chaveCache = calcularChave(conteudo);
+  const [guardada] = await cache.aggregate([{ $match: { _id: chaveCache } }, ...cacheProcurar]).toArray();
+  if (guardada) {
+    const consumo = { tokensEntrada: 0, tokensSaida: 0, custoEUR: 0, latenciaMs: Date.now() - recebidaEm.getTime() };
+    await solicitacoes.insertOne({
+      _id: conteudo.codigo, recebidaEm, xmlOriginal: xml, conteudo,
+      estado: "cache", motivoRejeicao: null, errosValidacao: [],
+      consumo, resposta: guardada.resposta, chaveCache
+    });
+    await cache.updateOne({ _id: chaveCache }, { $inc: { usos: 1 }, $set: { ultimoUsoEm: new Date() } });
+    await bd.collection("op_saldos").updateOne(
+      { _id: chaveSaldo },
+      {
+        $inc: { pedidos: 1, tokensEntrada: 0, tokensSaida: 0, custoEUR: 0 },
+        $set: { equipa: conteudo.equipa, mes: chaveSaldo.slice(4), orcamentoEUR: avaliacao.orcamentoMensalEUR, atualizadoEm: new Date() }
+      },
+      { upsert: true }
+    );
+    return res.status(200).json({
+      solicitacao: conteudo.codigo,
+      estado: "cache",
+      resposta: guardada.resposta,
+      consumo,
+      poupanca: { tokens: guardada.tokensPoupados, custoEUR: guardada.custoPoupadoEUR, solicitacaoOrigem: guardada.solicitacaoOrigem }
+    });
+  }
 
   // 5. Chamada ao modelo
   const resultado = await chamarModelo({
@@ -103,7 +133,7 @@ router.post("/solicitacoes", async (req, res) => {
       ? { tokensEntrada: resultado.tokensInput, tokensSaida: resultado.tokensOutput, custoEUR, latenciaMs: resultado.latenciaMs }
       : null,
     resposta: resultado.ok ? resultado.resposta : null,
-    chaveCache: null
+    chaveCache
   };
   await solicitacoes.insertOne(documento);
 
@@ -116,6 +146,26 @@ router.post("/solicitacoes", async (req, res) => {
         $inc: { pedidos: 1, tokensEntrada: resultado.tokensInput, tokensSaida: resultado.tokensOutput, custoEUR },
         $set: { equipa: conteudo.equipa, mes: chaveSaldo.slice(4), orcamentoEUR: avaliacao.orcamentoMensalEUR, atualizadoEm: new Date() }
       },
+      { upsert: true }
+    );
+
+    // Guarda a resposta na cache, para o próximo pedido igual
+    await cache.updateOne(
+      { _id: chaveCache },
+      { $setOnInsert: {
+        modelo: conteudo.limites.modelo,
+        missao: conteudo.missao.tipo,
+        linguagem: conteudo.linguagem,
+        templateVersao: conteudo.templateVersao,
+        resposta: resultado.resposta,
+        tokensEntrada: resultado.tokensInput,
+        tokensSaida: resultado.tokensOutput,
+        custoEUR,
+        solicitacaoOrigem: conteudo.codigo,
+        criadaEm: new Date(),
+        usos: 0,
+        ultimoUsoEm: null
+      } },
       { upsert: true }
     );
   }

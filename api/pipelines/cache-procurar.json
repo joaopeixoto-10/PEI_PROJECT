@@ -1,0 +1,11 @@
+[
+  { "$match": { "resposta": { "$type": "string" } } },
+  { "$project": {
+      "_id": 0,
+      "chaveCache": "$_id",
+      "resposta": 1,
+      "solicitacaoOrigem": 1,
+      "tokensPoupados": { "$add": [ "$tokensEntrada", "$tokensSaida" ] },
+      "custoPoupadoEUR": "$custoEUR"
+  } }
+]

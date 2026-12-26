@@ -37,6 +37,7 @@ async function enviar(descricao, xml) {
 
     console.log("\nGuardadas em op_solicitacoes:", await solicitacoes.countDocuments({ recebidaEm: { $gte: inicio } }));
   } finally {
+        await cliente.db(process.env.DB_NAME).collection("op_cache").deleteMany({ solicitacaoOrigem: { $in: ids } });
     await solicitacoes.deleteMany({ _id: { $in: [...ids, "R000099"] } });
     await solicitacoes.deleteMany({ motivoRejeicao: "xsd_invalido", recebidaEm: { $gte: inicio } });
         await saldos.deleteMany({ mes });                                   // repõe os saldos como estavam
