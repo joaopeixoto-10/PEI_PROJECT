@@ -1,0 +1,43 @@
+{
+  "saldos": [
+    { "$match": { "estado": { "$in": [ "respondido", "cache" ] } } },
+    { "$group": {
+        "_id": "$conteudo.equipa",
+        "pedidos":       { "$sum": 1 },
+        "tokensEntrada": { "$sum": "$consumo.tokensEntrada" },
+        "tokensSaida":   { "$sum": "$consumo.tokensSaida" },
+        "custoEUR":      { "$sum": "$consumo.custoEUR" },
+        "ultima":        { "$max": "$recebidaEm" }
+    } },
+    { "$lookup": { "from": "op_equipas", "localField": "_id", "foreignField": "_id", "as": "dadosEquipa" } },
+    { "$set": {
+        "equipa": "$_id",
+        "mes": { "$dateToString": { "date": "$ultima", "format": "%Y-%m" } },
+        "orcamentoEUR": { "$first": "$dadosEquipa.orcamentoMensalEUR" },
+        "atualizadoEm": "$$NOW"
+    } },
+    { "$set": { "_id": { "$concat": [ "$equipa", "-", "$mes" ] } } },
+    { "$unset": [ "dadosEquipa", "ultima" ] },
+    { "$merge": { "into": "op_saldos", "on": "_id", "whenMatched": "replace", "whenNotMatched": "insert" } }
+  ],
+  "cache": [
+    { "$match": { "estado": { "$in": [ "respondido", "cache" ] } } },
+    { "$sort": { "estado": -1, "recebidaEm": 1 } },
+    { "$group": {
+        "_id": "$chaveCache",
+        "modelo":            { "$first": "$conteudo.limites.modelo" },
+        "missao":            { "$first": "$conteudo.missao.tipo" },
+        "linguagem":         { "$first": "$conteudo.linguagem" },
+        "templateVersao":    { "$first": "$conteudo.templateVersao" },
+        "resposta":          { "$first": "$resposta" },
+        "tokensEntrada":     { "$first": "$consumo.tokensEntrada" },
+        "tokensSaida":       { "$first": "$consumo.tokensSaida" },
+        "custoEUR":          { "$first": "$consumo.custoEUR" },
+        "solicitacaoOrigem": { "$first": "$_id" },
+        "criadaEm":          { "$first": "$recebidaEm" },
+        "usos":              { "$sum": { "$cond": [ { "$eq": [ "$estado", "cache" ] }, 1, 0 ] } },
+        "ultimoUsoEm":       { "$max": { "$cond": [ { "$eq": [ "$estado", "cache" ] }, "$recebidaEm", null ] } }
+    } },
+    { "$merge": { "into": "op_cache", "on": "_id", "whenMatched": "replace", "whenNotMatched": "insert" } }
+  ]
+}
