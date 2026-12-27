@@ -5,10 +5,10 @@ GET http://localhost:3000/estatisticas/estados?desde=2026-01-01
 POST http://localhost:3000/solicitacoes
 Content-Type: application/xml
 
-< ./exemplos/validos/solicitacao-testes.xml
+< ./exemplos/demonstracao/solicitacao-R024301.xml
 
 ### Veredicto da mesma solicitação (enviar depois da solicitação)
 POST http://localhost:3000/veredictos
 Content-Type: application/xml
 
-< ./exemplos/validos/veredicto-testes.xml
+< ./exemplos/demonstracao/veredicto-R024301.xml

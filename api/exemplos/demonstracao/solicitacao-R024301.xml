@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<f:solicitacao xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://nortecsoft.pt/farol/v1 ../../xsd/v1/farol-solicitacao.xsd"
+    xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" codigo="R024301"
+    submetidaEm="2026-12-27T11:30:00">
+    <f:autoria programador="U005" equipa="T05" projeto="P09"/>
+    <f:missao>
+        <f:testes>
+            <f:framework>jest</f:framework>
+            <f:nivel>unitario</f:nivel>
+            <f:casoACobrir>Cupão expirado é recusado</f:casoACobrir>
+            <f:casoACobrir>Cupão válido no próprio dia é aceite</f:casoACobrir>
+        </f:testes>
+    </f:missao>
+    <f:contexto linguagem="typescript">
+        <f:ficheiro caminho="src/cupoes/validarCupao.ts">
+            <f:excerto linhaInicio="10" linhaFim="13"><![CDATA[
+export function validarCupao(cupao: Cupao, hoje: Date): boolean {
+  if (!cupao.ativo) return false;
+  return cupao.validade.getTime() >= hoje.getTime();
+}
+]]></f:excerto>
+        </f:ficheiro>
+    </f:contexto>
+    <f:limites modelo="M4" maxTokensResposta="3000" sensibilidade="interno"/>
+    <f:template versao="2"/>
+    <f:resumo>Gerar testes unitários Jest para a validação de cupões</f:resumo>
+</f:solicitacao>
