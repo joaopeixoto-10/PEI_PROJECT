@@ -21,7 +21,7 @@ async function enviar(descricao, xml) {
   const cliente = await MongoClient.connect(process.env.MONGODB_URI);
   const solicitacoes = cliente.db(process.env.DB_NAME).collection("op_solicitacoes");
   const inicio = new Date();
-    const saldos = cliente.db(process.env.DB_NAME).collection("op_saldos");
+  const saldos = cliente.db(process.env.DB_NAME).collection("op_saldos");
   const mes = inicio.toISOString().slice(0, 7);
   const saldosAntes = await saldos.find({ mes }).toArray();
   const ids = ["R000001", "R000002", "R000003", "R000004", "R000005"];
@@ -32,15 +32,17 @@ async function enviar(descricao, xml) {
     }
     await enviar("a de testes outra vez (esperado 409)", ler("validos/solicitacao-testes.xml"));
     await enviar("sensibilidade inválida (esperado 400)", ler("invalidos/invalida-sensibilidade.xml"));
-    await enviar("modelo que não existe (esperado 502)",
+    await enviar("linhaFim menor que linhaInicio (esperado 400)",
+      ler("validos/solicitacao-testes.xml").replace("R000002", "R000098").replace(/linhaFim="\d+"/, 'linhaFim="1"').replace(/linhaInicio="\d+"/, 'linhaInicio="50"'));
+    await enviar("modelo que não existe (esperado 403)",
       ler("validos/solicitacao-testes.xml").replace("R000002", "R000099").replace('modelo="M4"', 'modelo="M9"'));
 
     console.log("\nGuardadas em op_solicitacoes:", await solicitacoes.countDocuments({ recebidaEm: { $gte: inicio } }));
   } finally {
-        await cliente.db(process.env.DB_NAME).collection("op_cache").deleteMany({ solicitacaoOrigem: { $in: ids } });
     await solicitacoes.deleteMany({ _id: { $in: [...ids, "R000099"] } });
+    await cliente.db(process.env.DB_NAME).collection("op_cache").deleteMany({ solicitacaoOrigem: { $in: ids } });
     await solicitacoes.deleteMany({ motivoRejeicao: "xsd_invalido", recebidaEm: { $gte: inicio } });
-        await saldos.deleteMany({ mes });                                   // repõe os saldos como estavam
+    await saldos.deleteMany({ mes });                                   // repõe os saldos como estavam
     if (saldosAntes.length) await saldos.insertMany(saldosAntes);
     await cliente.close();
   }

@@ -7,19 +7,34 @@ const SaxonJS = require("saxon-js");               // transformações XSLT 3.0
 const PASTA_XSD = path.join(__dirname, "..", "xsd");
 const PASTA_XSLT = path.join(__dirname, "..", "xslt");
 
-// Valida o documento xml (texto) com o XSD indicado (nome do ficheiro na pasta xsd).
+// Lê todos os ficheiros das pastas de versão (v1, ...) de uma pasta.
+// Devolve um objeto { "v1/farol-solicitacao.xsd": "texto do ficheiro", ... }.
+function lerFicheiros(pasta) {
+  const textos = {};
+  for (const versao of fs.readdirSync(pasta)) {
+    const pastaVersao = path.join(pasta, versao);
+    if (!fs.statSync(pastaVersao).isDirectory()) continue;    // salta o LEIAME.md
+    for (const nome of fs.readdirSync(pastaVersao)) {
+      textos[`${versao}/${nome}`] = fs.readFileSync(path.join(pastaVersao, nome), "utf8");
+    }
+  }
+  return textos;
+}
+
+// Os XSD e as folhas XSLT são lidos uma só vez, quando a API arranca, e não em cada pedido.
+const XSD = lerFicheiros(PASTA_XSD);
+const XSLT = lerFicheiros(PASTA_XSLT);
+
+// Valida o documento xml (texto) com o XSD indicado (ex.: "v1/farol-solicitacao.xsd").
 // Deve devolver { valido: true|false, erros: [mensagens] }.
 async function validarXML(xml, ficheiroXsd) {
-  const caminhoXsd = path.join(PASTA_XSD, ficheiroXsd);      // ex.: xsd/v1/farol-solicitacao.xsd
-  const pastaDoXsd = path.dirname(caminhoXsd);
+  const versao = path.dirname(ficheiroXsd);      // ex.: v1
 
   // o XSD principal faz xs:include do farol-tipos.xsd, por isso vai no preload
-  const tipos = path.join(pastaDoXsd, "farol-tipos.xsd");
-
   const resultado = await validateXML({
     xml: [{ fileName: "documento.xml", contents: xml }],
-    schema: [{ fileName: path.basename(caminhoXsd), contents: fs.readFileSync(caminhoXsd, "utf8") }],
-    preload: [{ fileName: "farol-tipos.xsd", contents: fs.readFileSync(tipos, "utf8") }]
+    schema: [{ fileName: path.basename(ficheiroXsd), contents: XSD[ficheiroXsd] }],
+    preload: [{ fileName: "farol-tipos.xsd", contents: XSD[`${versao}/farol-tipos.xsd`] }]
   });
 
   return {
@@ -29,9 +44,9 @@ async function validarXML(xml, ficheiroXsd) {
 }
 
 // Converte o documento xml (texto) num objeto JavaScript com a folha XSLT indicada
-// (nome do ficheiro na pasta xslt; a folha produz JSON com <xsl:output method="json"/>).
+// (ex.: "v1/farol-solicitacao-json.xsl"; a folha produz JSON com <xsl:output method="json"/>).
 function transformarXML(xml, ficheiroXsl) {
-  const xsl = fs.readFileSync(path.join(PASTA_XSLT, ficheiroXsl), "utf8");
+  const xsl = XSLT[ficheiroXsl];
   const json = SaxonJS.XPath.evaluate(
     "transform(map{'stylesheet-text': $xsl, 'source-node': parse-xml($xml), 'delivery-format': 'serialized'})?output",
     [],

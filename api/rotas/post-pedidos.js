@@ -25,6 +25,20 @@ function montarPrompt(conteudo) {
   return partes.join("\n\n");
 }
 
+// O XSD 1.0 não compara dois valores entre si, por isso esta regra do contrato é verificada aqui:
+// em cada excerto, linhaFim não pode ser menor que linhaInicio. Devolve a lista de erros (vazia se estiver tudo bem).
+function verificarLinhas(conteudo) {
+  const erros = [];
+  for (const ficheiro of conteudo.ficheiros) {
+    for (const excerto of ficheiro.excertos) {
+      if (excerto.linhaFim < excerto.linhaInicio) {
+        erros.push(`${ficheiro.caminho}: linhaFim (${excerto.linhaFim}) é menor que linhaInicio (${excerto.linhaInicio})`);
+      }
+    }
+  }
+  return erros;
+}
+
 // Efeitos de um pedido já guardado (pipelines/registo-efeitos.json): recalcula, a partir de op_solicitacoes,
 // o saldo do mês da equipa (op_saldos) e a entrada da cache (op_cache).
 async function registarEfeitos(solicitacoes, equipa, recebidaEm, chaveCache) {
@@ -60,6 +74,16 @@ router.post("/solicitacoes", async (req, res) => {
 
   // 2. Conversão para JSON com o XSLT
   const conteudo = transformarXML(xml, "v1/farol-solicitacao-json.xsl");
+
+  //    e verificação das linhas dos excertos, tratada como um documento inválido (xsd_invalido)
+  const errosLinhas = verificarLinhas(conteudo);
+  if (errosLinhas.length > 0) {
+    await solicitacoes.insertOne({
+      recebidaEm, xmlOriginal: xml, conteudo: null,
+      estado: "rejeitado", motivoRejeicao: "xsd_invalido", errosValidacao: errosLinhas
+    });
+    return res.status(400).json({ estado: "rejeitado", motivo: "xsd_invalido", errosValidacao: errosLinhas });
+  }
 
   // 3. O mesmo código não pode ser usado duas vezes
   if (await solicitacoes.findOne({ _id: conteudo.codigo })) {
