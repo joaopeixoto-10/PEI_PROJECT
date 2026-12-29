@@ -2,7 +2,7 @@
 // Contrato comum: coleção op_solicitacoes, _id = código da solicitação (ex.: R000001).
 const express = require("express");
 const { obterBd } = require("../lib/db");
-const { validarXML, transformarXML } = require("../lib/xml");
+const { obterVersao, validarXML, transformarXML } = require("../lib/xml");
 const { chamarModelo } = require("../lib/llm");
 const { calcularChave } = require("../lib/cache");
 // As pipelines (políticas, cache, ...) ficam em ficheiros JSON próprios na pasta pipelines/ e são importadas aqui:
@@ -63,7 +63,8 @@ router.post("/solicitacoes", async (req, res) => {
   // 1. Validação com o XSD. Se falhar, fica registada como rejeitada (xsd_invalido).
   //    Sem _id próprio (o MongoDB cria um), porque num XML inválido o código pode faltar ou estar errado,
   //    e assim o programador pode voltar a enviar a solicitação corrigida com o mesmo código.
-  const validacao = await validarXML(xml, "v1/farol-solicitacao.xsd");
+  const versao = obterVersao(xml);      // pelo namespace do elemento raiz: v1
+  const validacao = await validarXML(xml, `${versao}/farol-solicitacao.xsd`);
   if (!validacao.valido) {
     await solicitacoes.insertOne({
       recebidaEm, xmlOriginal: xml, conteudo: null,
@@ -73,7 +74,7 @@ router.post("/solicitacoes", async (req, res) => {
   }
 
   // 2. Conversão para JSON com o XSLT
-  const conteudo = transformarXML(xml, "v1/farol-solicitacao-json.xsl");
+  const conteudo = transformarXML(xml, `${versao}/farol-solicitacao-json.xsl`);
 
   //    e verificação das linhas dos excertos, tratada como um documento inválido (xsd_invalido)
   const errosLinhas = verificarLinhas(conteudo);

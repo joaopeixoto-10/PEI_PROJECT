@@ -25,10 +25,26 @@ function lerFicheiros(pasta) {
 const XSD = lerFicheiros(PASTA_XSD);
 const XSLT = lerFicheiros(PASTA_XSLT);
 
+// Descobre a versão do vocabulário pelo namespace do elemento raiz (contrato comum):
+// https://nortecsoft.pt/farol/v1 -> "v1". A v1 e uma futura v2 podem assim coexistir.
+const NAMESPACE = "https://nortecsoft.pt/farol/";
+
+function obterVersao(xml) {
+  try {
+    const uri = SaxonJS.XPath.evaluate("string(namespace-uri(parse-xml($xml)/*))", [], { params: { xml } });
+    return uri.startsWith(NAMESPACE) ? uri.slice(NAMESPACE.length) : "desconhecida";
+  } catch {
+    return "v1";      // XML mal formado: a validação com o XSD indica o erro
+  }
+}
+
 // Valida o documento xml (texto) com o XSD indicado (ex.: "v1/farol-solicitacao.xsd").
 // Deve devolver { valido: true|false, erros: [mensagens] }.
 async function validarXML(xml, ficheiroXsd) {
   const versao = path.dirname(ficheiroXsd);      // ex.: v1
+  if (!XSD[ficheiroXsd]) {
+    return { valido: false, erros: [`Versão do vocabulário não suportada (${versao}): o namespace tem de ser ${NAMESPACE}v1`] };
+  }
 
   // o XSD principal faz xs:include do farol-tipos.xsd, por isso vai no preload
   const resultado = await validateXML({
@@ -55,4 +71,4 @@ function transformarXML(xml, ficheiroXsl) {
   return JSON.parse(json);
 }
 
-module.exports = { validarXML, transformarXML };
+module.exports = { obterVersao, validarXML, transformarXML };
