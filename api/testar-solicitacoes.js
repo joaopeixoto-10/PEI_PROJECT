@@ -32,6 +32,8 @@ async function enviar(descricao, xml) {
     }
     await enviar("a de testes outra vez (esperado 409)", ler("validos/solicitacao-testes.xml"));
     await enviar("sensibilidade inválida (esperado 400)", ler("invalidos/invalida-sensibilidade.xml"));
+    await enviar("versão do vocabulário que não existe (esperado 400)",
+      ler("validos/solicitacao-testes.xml").replace("R000002", "R000097").replaceAll("farol/v1", "farol/v2"));
     await enviar("linhaFim menor que linhaInicio (esperado 400)",
       ler("validos/solicitacao-testes.xml").replace("R000002", "R000098").replace(/linhaFim="\d+"/, 'linhaFim="1"').replace(/linhaInicio="\d+"/, 'linhaInicio="50"'));
     await enviar("modelo que não existe (esperado 403)",

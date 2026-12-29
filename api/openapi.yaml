@@ -7,26 +7,118 @@ info:
 servers:
   - url: /
 paths:
-  /pedidos:
+  /solicitacoes:
     post:
-      summary: Submeter um pedido de assistência (a implementar)
+      summary: Submeter uma solicitação de assistência
+      description: >
+        Valida o XML com o XSD, converte-o em JSON com o XSLT, aplica as políticas, procura na cache e,
+        se for preciso, chama o modelo. O pedido fica sempre registado em op_solicitacoes, exceto se o código já existir.
+      tags: [Pedidos]
       requestBody:
         required: true
+        description: Documento XML do vocabulário Farol (xsd/v1/farol-solicitacao.xsd)
         content:
           application/xml:
             schema: { type: string }
+            example: |
+              <f:solicitacao xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" codigo="R024302"
+                  submetidaEm="2026-12-28T10:00:00">
+                <f:autoria programador="U005" equipa="T05" projeto="P09"/>
+                <f:missao>
+                  <f:testes>
+                    <f:framework>jest</f:framework>
+                    <f:nivel>unitario</f:nivel>
+                    <f:casoACobrir>Lista vazia devolve 0</f:casoACobrir>
+                  </f:testes>
+                </f:missao>
+                <f:contexto linguagem="typescript">
+                  <f:ficheiro caminho="src/soma.ts">
+                    <f:excerto linhaInicio="1" linhaFim="3">export const soma = (v: number[]) => v.reduce((a, b) => a + b, 0);</f:excerto>
+                  </f:ficheiro>
+                </f:contexto>
+                <f:limites modelo="M4" maxTokensResposta="2000" sensibilidade="interno"/>
+                <f:template versao="2"/>
+                <f:resumo>Gerar testes unitários para a função soma</f:resumo>
+              </f:solicitacao>
       responses:
-        "501": { $ref: "#/components/responses/Erro" }
-  /avaliacoes:
+        "201":
+          description: Respondida pelo modelo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SolicitacaoRespondida" }
+        "200":
+          description: Respondida com a cache, sem chamar o modelo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SolicitacaoCache" }
+        "400":
+          description: Documento inválido (xsd_invalido) ou corpo vazio (corpo_vazio)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/SolicitacaoInvalida"
+                  - $ref: "#/components/schemas/Erro"
+        "403":
+          description: Rejeitada pelas políticas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SolicitacaoRejeitada" }
+              example: { solicitacao: R024302, estado: rejeitado, motivo: modelo_nao_autorizado }
+        "409":
+          description: Já existe uma solicitação com este código
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SolicitacaoRejeitada" }
+              example: { solicitacao: R024302, estado: rejeitado, motivo: pedido_duplicado }
+        "502":
+          description: O modelo não respondeu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SolicitacaoRejeitada" }
+              example: { solicitacao: R024302, estado: rejeitado, motivo: erro_modelo, mensagem: Modelo indisponível }
+  /veredictos:
     post:
-      summary: Submeter a avaliação de uma resposta (a implementar)
+      summary: Submeter o veredicto (avaliação) de uma resposta
+      description: Valida o XML com o XSD, confirma as regras que o XSD não consegue verificar e guarda em op_veredictos.
+      tags: [Pedidos]
       requestBody:
         required: true
+        description: Documento XML do vocabulário Farol (xsd/v1/farol-veredicto.xsd)
         content:
           application/xml:
             schema: { type: string }
+            example: |
+              <f:veredicto xmlns:f="https://nortecsoft.pt/farol/v1" versaoVocabulario="1.0" solicitacao="R024302"
+                  avaliadoEm="2026-12-28T10:20:00">
+                <f:desfecho>aceite_com_alteracoes</f:desfecho>
+                <f:balancoTestes gerados="5" passaram="4"/>
+                <f:nota>Um teste precisou de ajuste.</f:nota>
+              </f:veredicto>
       responses:
-        "501": { $ref: "#/components/responses/Erro" }
+        "201":
+          description: Veredicto aceite
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VeredictoAceite" }
+        "400":
+          description: Documento inválido (xsd_invalido) ou corpo vazio (corpo_vazio)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/VeredictoInvalido"
+                  - $ref: "#/components/schemas/Erro"
+        "409":
+          description: A solicitação já tem um veredicto aceite (veredicto_duplicado)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "422":
+          description: O documento é válido, mas não cumpre as regras do contrato
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VeredictoRecusado" }
   /estatisticas/estados:
     get:
       summary: Número de pedidos por estado (exemplo)
@@ -54,6 +146,74 @@ paths:
         "400": { $ref: "#/components/responses/Erro" }
 components:
   schemas:
+    CodigoSolicitacao:
+      type: string
+      pattern: "^R[0-9]{6}$"
+      example: R024302
+    Consumo:
+      type: object
+      properties:
+        tokensEntrada: { type: integer, example: 96 }
+        tokensSaida: { type: integer, example: 2388 }
+        custoEUR: { type: number, example: 0.0077184 }
+        latenciaMs: { type: integer, example: 2400 }
+    SolicitacaoRespondida:
+      type: object
+      properties:
+        solicitacao: { $ref: "#/components/schemas/CodigoSolicitacao" }
+        estado: { type: string, enum: [respondido] }
+        resposta: { type: string }
+        consumo: { $ref: "#/components/schemas/Consumo" }
+    SolicitacaoCache:
+      type: object
+      properties:
+        solicitacao: { $ref: "#/components/schemas/CodigoSolicitacao" }
+        estado: { type: string, enum: [cache] }
+        resposta: { type: string }
+        consumo:
+          description: Tokens e custo a 0, porque o modelo não foi chamado
+          allOf:
+            - $ref: "#/components/schemas/Consumo"
+        poupanca:
+          type: object
+          properties:
+            tokens: { type: integer }
+            custoEUR: { type: number }
+            solicitacaoOrigem: { $ref: "#/components/schemas/CodigoSolicitacao" }
+    SolicitacaoInvalida:
+      type: object
+      properties:
+        estado: { type: string, enum: [rejeitado] }
+        motivo: { type: string, enum: [xsd_invalido] }
+        errosValidacao: { type: array, items: { type: string } }
+    SolicitacaoRejeitada:
+      type: object
+      properties:
+        solicitacao: { $ref: "#/components/schemas/CodigoSolicitacao" }
+        estado: { type: string, enum: [rejeitado] }
+        motivo:
+          type: string
+          enum: [modelo_nao_autorizado, dados_confidenciais, orcamento_esgotado, pedido_duplicado, erro_modelo]
+        mensagem: { type: string }
+    VeredictoAceite:
+      type: object
+      properties:
+        solicitacao: { $ref: "#/components/schemas/CodigoSolicitacao" }
+        aceite: { type: boolean, enum: [true] }
+        desfecho: { type: string, enum: [aceite, aceite_com_alteracoes, rejeitado] }
+    VeredictoInvalido:
+      type: object
+      properties:
+        erro: { type: string, enum: [xsd_invalido] }
+        errosValidacao: { type: array, items: { type: string } }
+    VeredictoRecusado:
+      type: object
+      properties:
+        erro:
+          type: string
+          enum: [solicitacao_inexistente, solicitacao_nao_respondida, balanco_so_em_testes, passaram_excede_gerados]
+        solicitacao: { $ref: "#/components/schemas/CodigoSolicitacao" }
+        aceite: { type: boolean, enum: [false] }
     Erro:
       type: object
       properties:

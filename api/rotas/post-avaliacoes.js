@@ -2,7 +2,7 @@
 // Contrato comum: coleção op_veredictos, _id = código da solicitação avaliada.
 const express = require("express");
 const { obterBd } = require("../lib/db");
-const { validarXML, transformarXML } = require("../lib/xml");
+const { obterVersao, validarXML, transformarXML } = require("../lib/xml");
 
 const router = express.Router();
 
@@ -13,13 +13,14 @@ router.post("/veredictos", async (req, res) => {
   }
 
   // 1. Validação com o XSD
-  const validacao = await validarXML(xml, "v1/farol-veredicto.xsd");
+  const versao = obterVersao(xml);      // pelo namespace do elemento raiz: v1
+  const validacao = await validarXML(xml, `${versao}/farol-veredicto.xsd`);
   if (!validacao.valido) {
     return res.status(400).json({ erro: "xsd_invalido", errosValidacao: validacao.erros });
   }
 
   // 2. Conversão para JSON com o XSLT
-  const conteudo = transformarXML(xml, "v1/farol-veredicto-json.xsl");
+  const conteudo = transformarXML(xml, `${versao}/farol-veredicto-json.xsl`);
 
   const bd = obterBd();
   const veredictos = bd.collection("op_veredictos");
