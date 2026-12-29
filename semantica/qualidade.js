@@ -41,13 +41,13 @@
             { $group: { _id: { $ifNull: ["$motivoRejeicao", null] }, n: { $sum: 1 } } },
             { $sort: { _id: 1 } }
         ]
-    } }]).toArray();
+    } }, { $set: { calculadaEm: "$$NOW" } }]).toArray();
     const [c] = res.completude;
     if (!c || c.total !== lote.registosLidos)
         throw new Error("Volume da Prata diferente do lote Ouro. Verifica a proveniencia.");
 
     // 2. Uma medicao por execucao, colecao, metrica e motivo.
-    const calculadaEm = new Date();
+    const calculadaEm = res.calculadaEm;
     const medidas = [];
     function medir(alvo, metrica, dimensao, numerador, denominador, motivo = null) {
         if (numerador > denominador) throw new Error("Contagem invalida em " + alvo);

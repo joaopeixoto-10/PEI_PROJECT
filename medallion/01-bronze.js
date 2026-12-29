@@ -31,7 +31,8 @@
                 "$dados",
                 {
                     _id: "$_id",
-                    _ingestao: { ficheiro: "$ficheiro", linha: "$linha", carregadoEm: "$$NOW" }
+                    _ingestao: { ficheiro: "$ficheiro", linha: "$linha", carregadoEm: "$$NOW",
+                        execucaoCarga: "$execucaoCarga", execucao: {$literal: globalThis.farolAtividade?.id || null} }
                 }
             ] } },
             { $merge: {

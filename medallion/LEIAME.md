@@ -72,6 +72,8 @@ O valor predefinido do projeto base é `nortecsoft`. Reiniciar a API após alter
 ## 3. Instalação existente | Apenas leitura
 
 Não repetir a importação nem a instalação inicial no Atlas partilhado.
+Ao atualizar uma instalação anterior à introdução de `_prov`, executar primeiro a secção 5
+para materializar as referências, antes de validar ou rastrear. Não se recriam atividades antigas.
 O diagnóstico calcula uma previsão da Prata. A Ouro usa a Prata já gravada.
 A validação e o rastreio consultam o último estado persistido.
 
@@ -109,23 +111,20 @@ pois o modo upsert pode substituir documentos com a mesma chave. Não prosseguir
     try {
         $env:PEI_CARGA_INICIAL = '1'
         Invoke-FarolScript "medallion/lote-inicial.js"
-        Invoke-FarolScript "medallion/02-prata.js"
-        $env:PEI_GRAVAR_OURO = '1'
-        Invoke-FarolScript "medallion/03-ouro.js"
-        $env:PEI_CRIAR_INDICES = '1'
-        Invoke-FarolScript "medallion/04-indices.js"
     } finally {
-        Remove-Item Env:PEI_CARGA_INICIAL, Env:PEI_GRAVAR_OURO, Env:PEI_CRIAR_INDICES -ErrorAction SilentlyContinue
+        Remove-Item Env:PEI_CARGA_INICIAL -ErrorAction SilentlyContinue
     }
 }
 ~~~
 
-O lote inicial regista as atividades da Bronze, das referências operacionais e da quarentena.
-Também cria as quatro coleções vazias da API. A primeira Prata e a primeira Ouro preparam as
-coleções para os índices. Estas duas chamadas diretas não registam atividades. A secção 5 completa
-a instalação com o primeiro lote documentado da Prata e da Ouro. A importação PowerShell fica fora
-do registo de atividades. Em caso de carga parcial, inspecionar a falha e utilizar outra base isolada
-vazia para um novo ensaio. Não apagar coleções partilhadas.
+A importação pede a palavra-passe duas vezes, para os dados e para a atividade de importação.
+O lote inicial exige que as 38 735 linhas apontem para essa atividade. Regista depois as três
+transformações e prepara as coleções da API. Em caso de carga parcial, inspecionar a falha
+e usar uma nova instância isolada para outro ensaio. Nunca apagar coleções partilhadas.
+
+Para a primeira execução da secção 5, definir antes `$env:PEI_CRIAR_INDICES = '1'`.
+Isto permite ao lote criar os índices após materializar os primeiros resultados.
+Os scripts individuais da Prata e da Ouro apenas fazem previsão quando chamados diretamente.
 
 ## 5. Executar e validar o lote periódico
 
@@ -142,7 +141,7 @@ try {
     $env:PEI_EXECUTAR_LOTE = '1'
     Invoke-FarolScript "medallion/run-all.js"
 } finally {
-    Remove-Item Env:PEI_EXECUTAR_LOTE -ErrorAction SilentlyContinue
+    Remove-Item Env:PEI_EXECUTAR_LOTE, Env:PEI_CRIAR_INDICES -ErrorAction SilentlyContinue
 }
 Invoke-FarolScript "semantica/rastrear.js"
 ~~~
@@ -159,7 +158,7 @@ apenas a secção 5 sem alterar as fontes e comparar os resultados.
 | Veredictos incorporados | 14 288 | 14 288 |
 | Grupos nas oito coleções Ouro | 20 235 | 20 235 |
 | Coleções no catálogo | 30 | 30 |
-| Atividades acumuladas desde a instalação nova | 5 | 7 |
+| Atividades acumuladas desde a instalação nova | 6 | 8 |
 | Medições de qualidade acumuladas | 53 | 106 |
 
 Os totais históricos de atividades e medições dependem do número de execuções.

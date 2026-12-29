@@ -1,5 +1,5 @@
 // Farol | Pessoa B | executar em mongosh depois da Bronze, operacionais e quarentena.
-// load("medallion/02-prata.js")   |   PEI_PREVER=1 mostra o lote sem gravar.
+// Executar através de run-all.js. A execução direta apenas mostra a previsão.
 (() => {
     const pedidos = db.getCollection("bronze_pedidos");
     const quarentena = db.getCollection("quarentena_registos");
@@ -33,7 +33,7 @@
     const avaliacoes = [
         { $match: { _id: {$nin: qa} } },
         { $project: {
-            _id: "$pedidoId",
+            _id: "$pedidoId", idAvaliacao: "$_id",
             veredicto: {
                 desfecho: "$resultado", avaliadoEm: dataCSV,
                 testes: { $cond: [
@@ -58,10 +58,10 @@
         // Em cada grupo há um pedido e, no máximo, um veredicto válido.
         // $max ignora o campo ausente na outra linha e devolve null se faltar em todas.
         { $group: {
-            _id: "$_id", pedido: {$max: "$pedido"}, veredicto: {$max: "$veredicto"}
+            _id: "$_id", pedido: {$max: "$pedido"}, idAvaliacao: {$max:"$idAvaliacao"}, veredicto: {$max: "$veredicto"}
         } },
         { $match: {pedido: {$ne: null}} },
-        { $replaceWith: {$mergeObjects: ["$pedido", {_id: "$_id", veredicto: "$veredicto"}]} },
+        { $replaceWith: {$mergeObjects: ["$pedido", {_id: "$_id", idPedido:"$pedido._id", idAvaliacao:"$idAvaliacao", veredicto: "$veredicto"}]} },
         // Usar o perfil, a equipa e os preços do lote histórico.
         ...juntar("bronze_programadores", "userId", "userId", "u"),
         ...juntar("bronze_equipas", "u.equipaId", "equipaId", "e"),
@@ -69,6 +69,7 @@
         ...juntar("bronze_modelos", "modeloId", "modeloId", "m"),
         { $set: { entrada: inteiro("$tokensInput"), saida: inteiro("$tokensOutput") } },
         { $project: {
+            _prov: {pedido: "$idPedido", avaliacao: "$idAvaliacao"},
             origem: {$literal: "csv"}, instante: dataCSV,
             programador: {id: "$userId", perfil: "$u.perfil"},
             equipa: {id: "$u.equipaId", nome: "$e.nome"},
@@ -98,6 +99,7 @@
         ...juntar("op_projetos", "conteudo.projeto", "_id", "p"),
         ...juntar("op_modelos", "conteudo.limites.modelo", "_id", "m"),
         { $project: {
+            _prov: {pedido: "$_id", avaliacao: {$cond: [{$eq:["$v.aceite",true]}, "$v._id", null]}},
             origem: {$literal: "api"}, instante: "$recebidaEm",
             programador: {id: ouNulo("$conteudo.programador"), perfil: ouNulo("$u.perfil")},
             equipa: {id: ouNulo("$conteudo.equipa"), nome: ouNulo("$e.nome")},
@@ -154,14 +156,17 @@
     if (!csv || csv.pedidos !== np || csv.avaliacoes !== na || csv.semReferencia !== 0) {
         throw new Error("Verifica as referências, os pedidos e as avaliações do histórico.");
     }
-    if (process.env.PEI_PREVER === "1") {
+    const atividade = globalThis.farolAtividade;
+    if (process.env.PEI_PREVER === "1" || !atividade || atividade.script !== "medallion/02-prata.js") {
         printjson(teste.exemplo[0]);
         print("Pré-visualização concluída. Nenhum documento gravado.");
         return;
     }
 
     // 6. Repetir o lote atualiza também os veredictos que tenham chegado entretanto.
-    pedidos.aggregate([...pipeline, { $merge: {
+    pedidos.aggregate([...pipeline,
+        { $set: { "_prov.execucao": {$literal: atividade.id}, "_prov.geradoEm": "$$NOW" } },
+        { $merge: {
         into: destino, on: "_id", whenMatched: "replace", whenNotMatched: "insert"
     }}]).toArray();
     const gravado = db.getCollection(destino).aggregate(controlo).toArray();

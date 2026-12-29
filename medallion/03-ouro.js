@@ -1,8 +1,10 @@
 // Farol | Pessoa B | executar em mongosh sobre a base pei, depois da Prata.
-// Por omissão, só lê. Para gravar, definir PEI_GRAVAR_OURO=1 no PowerShell.
+// A gravação é feita pelo lote, com referência à execução da Prata.
 (() => {
     const prata = db.getCollection("prata_solicitacoes");
-    const gravar = process.env.PEI_GRAVAR_OURO === "1" && process.env.PEI_PREVER !== "1";
+    const atividade = globalThis.farolAtividade;
+    const gravar = atividade && atividade.script === "medallion/03-ouro.js" &&
+        process.env.PEI_GRAVAR_OURO === "1" && process.env.PEI_PREVER !== "1";
     print(gravar ? "OURO | gravacao" : "OURO | previsao sem escrita");
 
     // Expressões reutilizadas dentro do $group. $sum ignora os consumos nulos.
@@ -194,7 +196,9 @@
     }
 
     for (const [nome, etapas, esperado] of tarefas) {
-        prata.aggregate([...etapas, { $merge: {
+        prata.aggregate([...etapas,
+            { $set: { _prov: {execucao: {$literal: atividade.id}, geradoEm: "$$NOW"} } },
+            { $merge: {
             into: nome, on: "_id", whenMatched: "replace", whenNotMatched: "insert"
         } }]).toArray();
         const n = verificar(db.getCollection(nome), [], nome, esperado);

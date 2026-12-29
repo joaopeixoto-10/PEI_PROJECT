@@ -25,6 +25,8 @@ if ($Importar) {
 # Uma linha JSON por documento. O ficheiro temporario nunca inclui credenciais.
 $temporario = [System.IO.Path]::GetTempFileName()
 $total = 0
+$idCarga = 'exec-importacao-' + [guid]::NewGuid().ToString('N')
+$contagens = [ordered]@{}
 try {
     $utf8 = [System.Text.UTF8Encoding]::new($false)
     $saida = [System.IO.StreamWriter]::new($temporario, $false, $utf8)
@@ -51,11 +53,13 @@ try {
                     ficheiro = $ficheiro
                     linha    = $linha
                     dados    = $_
+                    execucaoCarga = $idCarga
                 }
                 $saida.WriteLine((ConvertTo-Json -InputObject $documento -Depth 4 -Compress))
             }
             $quantidade = $linha - 1
             if ($quantidade -eq 0) { throw "Sem registos em $ficheiro." }
+            $contagens[$nome] = $quantidade
             $total += $quantidade
             Write-Host ("{0,-22} {1,6}" -f $ficheiro, $quantidade)
         }
@@ -77,11 +81,42 @@ try {
         '--collection', $colecao, '--type', 'json', '--file', $temporario,
         '--mode', 'upsert', '--stopOnError'
     )
+    if ($total -ne 38735) { throw 'Lote diferente dos CSV fornecidos.' }
+    $inicio = [DateTime]::UtcNow
     & mongoimport @argumentos
     if ($LASTEXITCODE -ne 0) {
         throw 'Falha na carga. Pode haver dados parciais. Verifica o erro antes de repetir.'
     }
-    Write-Host 'Carga terminada. Confirma a contagem em landing_csv.'
+    # So registar uma carga real, depois do sucesso de mongoimport.
+    # Extended JSON mantem as datas como BSON Date. O segundo pedido de senha e esperado.
+    $fim = [DateTime]::UtcNow
+    $atividade = [ordered]@{
+        _id = $idCarga
+        tipo = 'prov:Activity'
+        agente = 'Farol/mongoimport'
+        script = 'medallion/00-importacao.ps1'
+        usou = @($fontes | ForEach-Object { $_ + '.csv' })
+        entradas = $contagens
+        iniciadaEm = @{ '$date' = $inicio.ToString('yyyy-MM-ddTHH:mm:ss.fffZ') }
+        terminadaEm = @{ '$date' = $fim.ToString('yyyy-MM-ddTHH:mm:ss.fffZ') }
+        estado = 'concluida'
+        destinosPrevistos = @($colecao)
+        gerou = @($colecao)
+        saidas = @{ landing_csv = $total }
+        registosLidos = $total
+        registosEscritos = $total
+    }
+    $jsonAtividade = ConvertTo-Json -InputObject $atividade -Depth 6 -Compress
+    [System.IO.File]::WriteAllText($temporario, $jsonAtividade, $utf8)
+    Write-Host 'Dados importados. Autentica novamente para registar a atividade.'
+    $registo = @(
+        '--uri', $Uri, '--username', $Utilizador, '--authenticationDatabase', 'admin',
+        '--collection', 'sem_proveniencia', '--type', 'json', '--file', $temporario,
+        '--mode', 'insert', '--stopOnError'
+    )
+    & mongoimport @registo
+    if ($LASTEXITCODE -ne 0) { throw 'Dados importados mas atividade por confirmar. Nao avancar.' }
+    Write-Host "Carga terminada. Atividade: $idCarga"
 } finally {
     Remove-Item -LiteralPath $temporario -ErrorAction SilentlyContinue
 }

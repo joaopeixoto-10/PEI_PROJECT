@@ -75,7 +75,42 @@
         !Number.isFinite(m.valor) || m.valor < 0 || m.valor > 100 ||
         Math.abs(m.valor - 100*m.numerador/m.denominador) > 1e-8).length, 0);
     const catalogo = col("sem_catalogo").find({}).toArray();
-    // A ligação é obrigatória no novo run-all. O histórico antigo não é reescrito.
+    // A identidade da atividade tem de coincidir em todos os documentos do lote.
+    if (!lote.execucaoPrata) throw new Error("Falta a ligação à Prata. Executa o novo run-all.js.");
+    const atividadePrata = col("sem_proveniencia").findOne({
+        _id:lote.execucaoPrata, estado:"concluida", gerou:prata
+    });
+    if (!atividadePrata) throw new Error("Atividade Prata em falta.");
+    conferir("Datas das medicoes DQV", contar("sem_qualidade", {
+        execucao:lote._id, calculadaEm:{$type:"date", $gte:lote.terminadaEm}
+    }), medidas.length);
+    if (process.env.PEI_EXECUCAO) conferir("Ouro do lote", lote._id, process.env.PEI_EXECUCAO);
+    for (const nome of [prata, ...ouro]) {
+        const atividade = nome === prata ? atividadePrata : lote;
+        conferir("Proveniencia " + nome, contar(nome, {
+            "_prov.execucao":atividade._id,
+            "_prov.geradoEm":{$type:"date", $gte:atividade.iniciadaEm, $lte:atividade.terminadaEm}
+        }), nome === prata ? csv + api : lote.saidas[nome]);
+        conferir("Catalogo _prov " + nome, catalogo.some(d => d._id === nome &&
+            d.campos.some(c => c.nome === "_prov.execucao")), true);
+    }
+    const [referencias] = col(prata).aggregate([
+        {$match:{origem:"csv"}},
+        {$lookup:{from:"bronze_pedidos", localField:"_prov.pedido", foreignField:"_id", as:"p"}},
+        {$lookup:{from:"bronze_avaliacoes", localField:"_prov.avaliacao", foreignField:"_id", as:"a"}},
+        {$match:{$expr:{$not:[{$and:[
+            {$eq:[{$first:"$p.pedidoId"},"$_id"]},
+            {$cond:[{$ne:["$veredicto",null]},
+                {$eq:[{$first:"$a.pedidoId"},"$_id"]},
+                {$eq:[{$type:"$_prov.avaliacao"},"null"]}]}
+        ]}]}}},
+        {$count:"erros"}
+    ]).toArray();
+    conferir("Referencias CSV invalidas", referencias ? referencias.erros : 0, 0);
+    conferir("Referencias API invalidas", contar(prata, {origem:"api", $expr:{$not:[{$and:[
+        {$eq:["$_prov.pedido","$_id"]},
+        {$eq:["$_prov.avaliacao",{$cond:[{$ne:["$veredicto",null]},"$_id",null]}]}
+    ]}]}}), 0);
     const esperada = process.env.PEI_EXECUCAO_PRATA;
     if (esperada || lote.execucaoPrata) {
         if (esperada) conferir("Prata do lote", lote.execucaoPrata, esperada);

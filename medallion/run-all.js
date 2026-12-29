@@ -65,6 +65,8 @@
         if (!nova) throw new Error("Falta a ligação entre a Prata e a Ouro.");
         print("Prata de origem | " + nova.execucaoPrata);
         env.PEI_EXECUCAO = nova._id;
+        // Na instalação nova, criar índices só depois de materializar a Ouro.
+        if (env.PEI_CRIAR_INDICES === "1") executar("medallion/04-indices.js");
         executar(qualidade);
         executar(catalogo);
         executar(validar);

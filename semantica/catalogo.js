@@ -21,6 +21,27 @@
         ultimaExecucao: porColecao.get(_id) ?? null
     }));
 
+    // A origem detalhada é partilhada pelo lote em sem_proveniencia.
+    for (const d of documentos) {
+        if (d._id === "landing_csv" || d._id === "sem_proveniencia")
+            d.campos.push({nome:"execucaoCarga", tipo:"string|null", unidade:null,
+                descricao:"Identificador da carga inicial quando registada"});
+        if (d.camada === "bronze") d.campos.push(
+            {nome:"_ingestao.execucaoCarga", tipo:"string|null", unidade:null, descricao:"Importação dos CSV nas novas instalações"},
+            {nome:"_ingestao.execucao", tipo:"string|null", unidade:null, descricao:"Atividade Bronze nas novas instalações"}
+        );
+        if (d.camada !== "prata" && d.camada !== "ouro") continue;
+        d.campos.push(
+            {nome:"_prov", tipo:"object", unidade:null, descricao:"Proveniência desta materialização"},
+            {nome:"_prov.execucao", tipo:"string", unidade:null, descricao:"Chave da atividade em sem_proveniencia"},
+            {nome:"_prov.geradoEm", tipo:"date", unidade:null, descricao:"Instante da agregação no servidor"}
+        );
+        if (d.camada === "prata") d.campos.push(
+            {nome:"_prov.pedido", tipo:"string|objectId", unidade:null, descricao:"Chave em bronze_pedidos ou op_solicitacoes, segundo a origem"},
+            {nome:"_prov.avaliacao", tipo:"string|null", unidade:null, descricao:"Chave em bronze_avaliacoes ou op_veredictos, quando aceite pela integração"}
+        );
+    }
+
     // 3. Validar o contrato antes da escrita. Não apagar entradas desconhecidas.
     const nomes = new Set(documentos.map(d => d._id));
     if (nomes.size !== documentos.length) throw new Error("Coleção repetida.");

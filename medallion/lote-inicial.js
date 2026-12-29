@@ -15,7 +15,7 @@
     ];
     const api = ["op_solicitacoes","op_veredictos","op_cache","op_saldos"];
     const existentes = db.getCollectionNames();
-    const ocupadas = existentes.filter(n => n !== "landing_csv" && !n.startsWith("system.") &&
+    const ocupadas = existentes.filter(n => n !== "landing_csv" && n !== "sem_proveniencia" && !n.startsWith("system.") &&
         db.getCollection(n).findOne({}, {_id:1}));
     const linhas = db.getCollection("landing_csv").countDocuments({});
     printjson({linhas, ocupadas, scripts: etapas.map(e => e.script)});
@@ -25,7 +25,14 @@
     }
     if (ocupadas.length || linhas !== 38735)
         throw new Error("Só para uma base nova com o lote CSV fornecido. Não repetir a carga.");
+    const historico = db.getCollection("sem_proveniencia");
+    const carga = historico.findOne({script:"medallion/00-importacao.ps1", estado:"concluida",
+        gerou:"landing_csv", registosEscritos:linhas});
+    if (!carga || historico.countDocuments({}) !== 1 ||
+        db.getCollection("landing_csv").countDocuments({execucaoCarga:carga._id}) !== linhas)
+        throw new Error("Falta uma carga inicial única e confirmada. Não repetir na base partilhada.");
+    print("Importacao confirmada | " + carga._id);
     if (load("semantica/atividade.js") === false) throw new Error("Falta o módulo de proveniência.");
-    for (const etapa of etapas) print(globalThis.farolRegistar(etapa));
+    for (const etapa of etapas) print(globalThis.farolRegistar({...etapa, execucaoCarga:carga._id}));
     for (const nome of api) if (!existentes.includes(nome)) db.createCollection(nome);
 })();
