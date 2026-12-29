@@ -89,10 +89,14 @@
     } } };
     const semBase = { $not: [{ $isNumber: "$estimativa.tokens" }] };
 
-    // 5. Q6 | Não atribuir o consumo de outro modelo a uma rejeição sem referência.
+    // 5. Q6 | Contar todas as rejeições. Só estimar poupança antes da chamada.
+    // Em erro_modelo houve uma tentativa. Motivos desconhecidos ficam sem estimativa.
+    const semChamada = { $in: ["$motivoRejeicao", [
+        "xsd_invalido", "modelo_nao_autorizado", "dados_confidenciais", "orcamento_esgotado"
+    ]] };
     const rejeicoes = [
         { $match: { estado: "rejeitado" } },
-        { $set: { estimativa } },
+        { $set: { estimativa: { $cond: [semChamada, estimativa, null] } } },
         { $group: {
             _id: { motivo: "$motivoRejeicao", equipa: "$equipa.id", semanaIso: "$tempo.semanaIso" },
             pedidos: { $sum: 1 }, semEstimativa: contarSe(semBase),

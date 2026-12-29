@@ -310,8 +310,8 @@
             ["_id.semanaIso", "string", null, "Ano e semana ISO"],
             ["custoEvitadoEUR", "double|int", "EUR", "Custo estimado evitado pela rejeição"],
             ["pedidos", "int", null, "Pedidos do grupo"],
-            ["semEstimativa", "int", null, "Casos sem média de referência"],
-            ["tokensEvitadosEstimados", "double", "tokens", "Tokens estimados para pedidos rejeitados"]
+            ["semEstimativa", "int", null, "Sem média de referência ou sem confirmação de que a chamada foi evitada"],
+            ["tokensEvitadosEstimados", "double|int", "tokens", "Tokens estimados para rejeições anteriores à chamada ao modelo"]
         ]],
         ["ouro_saldo_equipa_mes", "Orçamento mensal", "Consumo face ao orçamento. Alerta acima de 80%.", "ouro", "equipa e mês", ["Q1"], [
             ["_id", "object", null, "Chave por equipa e mês"],

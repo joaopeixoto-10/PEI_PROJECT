@@ -52,6 +52,14 @@
     for (const nome of ["ouro_procura_diaria","ouro_procura_horaria","ouro_cache_mes","ouro_templates_missao"])
         conferir(nome + " pedidos", soma(nome,"pedidos"), csv + api);
     conferir("Rejeitados", soma("ouro_rejeicoes_semana","pedidos"), contar(prata,{estado:"rejeitado"}));
+    // Uma tentativa que falhou conta como rejeição, mas não como chamada evitada.
+    conferir("Q6 sem poupanca em erro_modelo", contar("ouro_rejeicoes_semana", {
+        "_id.motivo": "erro_modelo",
+        $or: [
+            {tokensEvitadosEstimados: {$ne: 0}}, {custoEvitadoEUR: {$ne: 0}},
+            {$expr: {$ne: ["$semEstimativa", "$pedidos"]}}
+        ]
+    }), 0);
     conferir("Cache", soma("ouro_cache_mes","daCache"), contar(prata,{estado:"cache"}));
     conferir("Avaliados", soma("ouro_desempenho_modelo","avaliados"), contar(prata,{veredicto:{$ne:null}}));
     conferir("Tokens", soma("ouro_saldo_equipa_mes","tokens"),
