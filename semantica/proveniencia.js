@@ -33,39 +33,13 @@
     }
     if (env.PEI_GRAVAR_OURO !== "1") throw new Error("Falta PEI_GRAVAR_OURO=1.");
 
-    // 3. Uma atividade nova por execucao. O agente e o processo de software.
-    const iniciadaEm = new Date();
-    const id = "exec-" + iniciadaEm.toISOString() + "-ouro-" + new ObjectId().toHexString();
-    const entradas = contar(usou);
-    if (!entradas.prata_solicitacoes || !entradas.op_equipas) {
-        throw new Error("Verifica a Prata e as equipas antes da execucao.");
-    }
-    const atividade = {
-        _id: id, tipo: "prov:Activity", script, usou, gerou: [],
-        destinosPrevistos: gerou, agente: "Farol/mongosh", iniciadaEm,
-        terminadaEm: null, estado: "em_curso", entradas,
-        // Volume logico da fonte principal. As referencias ficam em entradas.
-        registosLidos: entradas.prata_solicitacoes, registosEscritos: null
-    };
-    historico.insertOne(atividade);
-
-    // 4. So declarar os resultados depois das validacoes do proprio script.
-    try {
-        if (load(script) === false) throw new Error("Falha ao carregar " + script);
-        const saidas = contar(gerou);
-        const fim = {
-            estado: "concluida", terminadaEm: new Date(), gerou, saidas,
-            // Grupos materializados pelo lote completo, incluindo substituicoes.
-            registosEscritos: somar(saidas)
-        };
-        const r = historico.updateOne({_id: id, estado: "em_curso"}, {$set: fim});
-        if (r.matchedCount !== 1) throw new Error("Atividade nao encontrada.");
-    } catch (erro) {
-        // Uma falha pode deixar resultados parciais. Nao declarar sucesso.
-        historico.updateOne({_id: id, estado: "em_curso"}, {$set: {
-            estado: "falhou", terminadaEm: new Date(), erro: erro.name || "Erro"
-        }});
-        throw erro;
-    }
-    printjson(historico.findOne({_id: id}));
+    if (!db.getCollection("prata_solicitacoes").findOne({}, {_id:1}) ||
+        !db.getCollection("op_equipas").findOne({}, {_id:1}))
+        throw new Error("Verifica a Prata e as equipas antes da execução.");
+    if (load("semantica/atividade.js") === false) throw new Error("Falta o módulo de proveniência.");
+    const id = globalThis.farolRegistar({
+        script, usou, destinos: gerou, principais: ["prata_solicitacoes"],
+        execucaoPrata: env.PEI_EXECUCAO_PRATA || null
+    });
+    printjson(historico.findOne({_id:id}));
 })();

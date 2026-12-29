@@ -75,6 +75,18 @@
         !Number.isFinite(m.valor) || m.valor < 0 || m.valor > 100 ||
         Math.abs(m.valor - 100*m.numerador/m.denominador) > 1e-8).length, 0);
     const catalogo = col("sem_catalogo").find({}).toArray();
+    // A ligação é obrigatória no novo run-all. O histórico antigo não é reescrito.
+    const esperada = process.env.PEI_EXECUCAO_PRATA;
+    if (esperada || lote.execucaoPrata) {
+        if (esperada) conferir("Prata do lote", lote.execucaoPrata, esperada);
+        conferir("Proveniencia Prata para Ouro", contar("sem_proveniencia", {
+            _id:lote.execucaoPrata, script:"medallion/02-prata.js", estado:"concluida",
+            gerou:prata, registosEscritos:lote.entradas.prata_solicitacoes,
+            terminadaEm:{$lte:lote.iniciadaEm}
+        }), 1);
+        conferir("Catalogo da Prata", catalogo.filter(d => d._id === prata &&
+            d.ultimaExecucao === lote.execucaoPrata).length, 1);
+    }
     const perguntas = catalogo.flatMap(d => d.perguntas);
     for (let i=1;i<=10;i++) conferir("Q"+i, perguntas.filter(q => q==="Q"+i).length, 1);
     conferir("Ouro com proveniencia", catalogo.filter(d => ouro.includes(d._id) &&

@@ -396,6 +396,7 @@
             ["entradas", "object", null, "Contagens por origem"],
             ["erro", "string", null, "Tipo de falha se aplicável"],
             ["estado", "string", null, "Em curso, concluída ou falhada"],
+            ["execucaoPrata", "string|null", null, "Atividade da Prata usada pela Ouro no lote. Ausente no histórico antigo."],
             ["gerou", "array", null, "Coleções produzidas com sucesso"],
             ["iniciadaEm", "date", null, "Início da atividade"],
             ["registosEscritos", "int|null", null, "Grupos materializados"],
