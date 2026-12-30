@@ -1,0 +1,9 @@
+[
+  { "$sort": { "_id.dia": -1 } },
+  { "$group": { "_id": "$_id.programador", "tokens": { "$sum": "$tokens" },
+      "equipa": { "$first": "$equipa" }, "perfil": { "$first": "$perfil" } } },
+  { "$sort": { "tokens": -1, "_id": 1 } },
+  { "$limit": 10 },
+  { "$project": { "_id": 0, "tokens": 1,
+      "programador": { "$concat": [ "$_id", " (", "$equipa", ", ", "$perfil", ")" ] } } }
+]

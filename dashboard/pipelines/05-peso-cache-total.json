@@ -1,0 +1,4 @@
+[
+  { "$group": { "_id": null, "pedidos": { "$sum": "$pedidos" }, "daCache": { "$sum": "$daCache" } } },
+  { "$project": { "_id": 0, "percentagemCache": { "$multiply": [ 100, { "$divide": [ "$daCache", "$pedidos" ] } ] } } }
+]

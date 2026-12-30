@@ -28,7 +28,10 @@ app.use("/docs", swaggerUi.serve, swaggerUi.setup(especificacao));
 app.use((req, res) => res.status(404).json({ erro: "rota_inexistente", mensagem: `${req.method} ${req.path}` }));
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(err.status || 500).json({ erro: err.codigo || "erro_interno", mensagem: err.message });
+  // Nos erros 5xx o detalhe fica só no terminal: a mensagem original pode ter o endereço da base de dados
+  const estado = err.status || 500;
+  const mensagem = estado >= 500 ? "Erro interno do servidor" : err.message;
+  res.status(estado).json({ erro: err.codigo || "erro_interno", mensagem });
 });
 
 const PORT = process.env.PORT || 3000;

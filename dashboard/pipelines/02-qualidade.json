@@ -1,0 +1,29 @@
+[
+  { "$group": { "_id": "$calculadaEm", "medidas": { "$push": "$$ROOT" } } },
+  { "$sort": { "_id": -1 } },
+  { "$limit": 1 },
+  { "$unwind": "$medidas" },
+  { "$replaceWith": "$medidas" },
+  { "$match": { "$or": [
+      { "metrica": "quarentena.percentagem", "numerador": { "$gt": 0 } },
+      { "metrica": "rejeicao.sobrePedidos" },
+      { "metrica": { "$in": [ "completude.equipa.id", "completude.consumo.custoEUR", "completude.veredicto" ] } }
+  ] } },
+  { "$project": {
+      "_id": 0,
+      "indicador": { "$switch": {
+          "branches": [
+            { "case": { "$eq": [ "$metrica", "quarentena.percentagem" ] },
+              "then": { "$concat": [ "Em quarentena: ", { "$substrCP": [ "$alvo", 7, 20 ] } ] } },
+            { "case": { "$eq": [ "$metrica", "rejeicao.sobrePedidos" ] },
+              "then": { "$concat": [ "Rejeitados: ", "$motivo" ] } }
+          ],
+          "default": { "$concat": [ "Preenchido: ", { "$substrCP": [ "$metrica", 11, 40 ] } ] }
+      } },
+      "casos": "$numerador",
+      "total": "$denominador",
+      "percentagem": { "$round": [ "$valor", 2 ] },
+      "calculadaEm": 1
+  } },
+  { "$sort": { "indicador": 1 } }
+]

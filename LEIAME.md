@@ -1,4 +1,4 @@
-# Gateway de IA da NortecSoft — projeto base do TP de PEI
+# Gateway de IA da NortecSoft (Farol) — trabalho prático de PEI
 
 ```
 tp-pei/
@@ -6,7 +6,7 @@ tp-pei/
 ├── api/                 API do grupo
 │   ├── app.js           configuração do Express, ligação ao MongoDB, rotas e documentação
 │   ├── openapi.yaml     especificação da API (documentação em /docs)
-│   ├── rotas/           um ficheiro por endpoint, carregado automaticamente (get-estatisticas-estados.js é um exemplo completo)
+│   ├── rotas/           um ficheiro por endpoint, carregado automaticamente
 │   ├── pipelines/       pipelines MongoDB exportadas do Compass em JSON e importadas pelas rotas
 │   ├── lib/             db.js (ligação ao MongoDB), xml.js (XSD e XSLT), llm.js (chamada ao modelo)
 │   ├── xsd/  xslt/      vocabulário e conversões do grupo
@@ -14,6 +14,8 @@ tp-pei/
 │   └── pedidos.http     pedidos de teste (extensão REST Client do VS Code)
 ├── medallion/           scripts mongosh do processamento Medallion
 ├── semantica/           scripts mongosh da camada semântica
+├── dashboard/           pipelines dos gráficos do Atlas Charts e guia de montagem
+├── base-de-dados/       exportação da base do Atlas e scripts para a repor
 └── dados/               CSV e metadados para a carga inicial
 ```
 
@@ -36,15 +38,17 @@ cp .env.example .env           # Windows: copy .env.example .env   e preencher M
 npm run dev                    # http://localhost:3000   documentação: http://localhost:3000/docs
 ```
 
-## O que está feito e o que falta
+## O que está feito
 
-| Ficheiro | Estado |
-|---|---|
-| `app.js`, `lib/db.js` | prontos |
-| `rotas/get-estatisticas-estados.js` + `pipelines/pedidos-por-estado.json` | exemplo completo de um endpoint analítico |
-| `rotas/post-pedidos.js`, `rotas/post-avaliacoes.js` | esqueleto: respondem 501 até serem implementados |
-| `lib/xml.js` (`validarXML`, `transformarXML`) | esqueleto (ver exemplo abaixo) |
-| `lib/llm.js` (`chamarModelo`) | esqueleto (ver `mock-llm/LEIAME.md` e `mock-llm/exemplos/`) |
+| Parte | Ficheiros | Teste |
+|---|---|---|
+| Vocabulário XML | `api/xsd`, `api/xslt`, `api/exemplos` | `testar-xml.js`, `testar-versoes.js` |
+| API de pedidos e avaliações | `rotas/post-pedidos.js`, `rotas/post-avaliacoes.js` | `testar-solicitacoes.js`, `testar-veredictos.js`, `testar-politicas.js`, `testar-cache.js`, `testar-ponta-a-ponta.js` |
+| API analítica (Q1 a Q10) | `rotas/get-estatisticas-*.js`, `pipelines/q01-*.json` a `q10-*.json` | `testar-analitica.js`, `analise-complementar.js` |
+| Medallion e índices | `medallion/` | `medallion/05-validacao.js` |
+| Camada semântica | `semantica/` | `medallion/05-validacao.js` |
+| Dashboard | `dashboard/` | ver `dashboard/LEIAME.md` |
+| Exportação da base de dados | `base-de-dados/` | ver `base-de-dados/LEIAME.md` |
 
 ## Um ficheiro por endpoint e por pipeline
 
@@ -53,26 +57,25 @@ que exporta um `express.Router()`. O `app.js` carrega todos os ficheiros da past
 basta criar o ficheiro (e documentá-lo em `openapi.yaml`).
 
 Cada pipeline fica num ficheiro JSON da pasta `pipelines`, no formato exportado pelo MongoDB Compass.
-O endpoint importa o JSON e executa-o; se precisar de parâmetros, adapta uma cópia dos estágios:
+O endpoint importa o JSON e executa-o. Se tiver parâmetros, junta um `$match` ao início:
 
 ```js
 // pipelines/pedidos-por-estado.json
 [
   { "$match": {} },
-  { "$group": { "_id": "$estado", "pedidos": { "$sum": 1 } } }
+  { "$group": { "_id": "$estado", "pedidos": { "$sum": 1 } } },
+  { "$project": { "_id": 0, "estado": "$_id", "pedidos": 1 } },
+  { "$sort": { "pedidos": -1 } }
 ]
 
 // rotas/get-estatisticas-estados.js
-const pedidosPorEstado = require("../pipelines/pedidos-por-estado.json");
-const periodo = {};
-if (desde) periodo.$gte = desde;
-if (ate) periodo.$lt = ate;
-const pipeline = [
-  { ...pedidosPorEstado[0], $match: Object.keys(periodo).length ? { recebidoEm: periodo } : {} },
-  ...pedidosPorEstado.slice(1)
-];
-const resultado = await obterBd().collection("landing_pedidos")
-  .aggregate(pipeline)
+const pipelinePedidosPorEstado = require("../pipelines/pedidos-por-estado.json");
+const dia = {};
+if (desde) dia.$gte = desde;
+if (ate) dia.$lt = ate;
+const filtro = Object.keys(dia).length ? { "tempo.dia": dia } : {};
+const resultado = await obterBd().collection("prata_solicitacoes")
+  .aggregate([{ $match: filtro }, ...pipelinePedidosPorEstado])
   .toArray();
 ```
 

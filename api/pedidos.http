@@ -12,3 +12,39 @@ POST http://localhost:3000/veredictos
 Content-Type: application/xml
 
 < ./exemplos/demonstracao/veredicto-R024301.xml
+
+### Q1. Equipas que passaram 80% do orçamento num mês
+GET http://localhost:3000/estatisticas/consumo-equipas?mes=2026-03&acima80=true
+
+### Q2. Distribuição dos pedidos num período
+GET http://localhost:3000/estatisticas/distribuicao-pedidos?desde=2026-03-01&ate=2026-04-01
+
+### Q3. Taxa de aceitação por modelo e tipo de tarefa
+GET http://localhost:3000/estatisticas/taxa-aceitacao
+
+### Q4. Custo por resposta aceite
+GET http://localhost:3000/estatisticas/custo-resposta-aceite
+
+### Q5. Top 10 de programadores por tokens
+GET http://localhost:3000/estatisticas/top-programadores?desde=2026-03-01&ate=2026-04-01
+
+### Q5. Top 10 de programadores por custo
+GET http://localhost:3000/estatisticas/top-programadores?ordenar=custo
+
+### Q6. Pedidos rejeitados de uma equipa
+GET http://localhost:3000/estatisticas/pedidos-rejeitados?equipa=T05&motivo=dados_confidenciais
+
+### Q7. Evolução horária
+GET http://localhost:3000/estatisticas/evolucao-horaria
+
+### Q8. Testes gerados que passam
+GET http://localhost:3000/estatisticas/testes-que-passam
+
+### Q9. Peso da cache
+GET http://localhost:3000/estatisticas/peso-cache
+
+### Q10. Comparação entre versões do template
+GET http://localhost:3000/estatisticas/comparacao-templates
+
+### Parâmetro inválido (400)
+GET http://localhost:3000/estatisticas/consumo-equipas?mes=2026-13

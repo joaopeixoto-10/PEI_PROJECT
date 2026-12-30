@@ -1,0 +1,26 @@
+[
+  { "$group": {
+      "_id": { "tipoTarefa": "$_id.missao", "modelo": "$_id.modelo" },
+      "custoEUR": { "$sum": "$custoEUR" },
+      "avaliados": { "$sum": "$avaliados" },
+      "respostasAceites": { "$sum": { "$add": [ "$aceites", "$aceitesComAlteracoes" ] } }
+  } },
+  { "$match": { "respostasAceites": { "$gt": 0 } } },
+  { "$set": { "custoPorRespostaAceite": { "$divide": [ "$custoEUR", "$respostasAceites" ] } } },
+  { "$lookup": { "from": "op_modelos", "localField": "_id.modelo", "foreignField": "_id", "as": "dadosModelo" } },
+  { "$sort": { "_id.tipoTarefa": 1, "custoPorRespostaAceite": 1, "_id.modelo": 1 } },
+  { "$group": {
+      "_id": "$_id.tipoTarefa",
+      "maisEficiente": { "$first": "$_id.modelo" },
+      "modelos": { "$push": {
+          "modelo": "$_id.modelo",
+          "nome": { "$first": "$dadosModelo.nome" },
+          "custoEUR": { "$round": [ "$custoEUR", 4 ] },
+          "avaliados": "$avaliados",
+          "respostasAceites": "$respostasAceites",
+          "custoPorRespostaAceiteEUR": { "$round": [ "$custoPorRespostaAceite", 6 ] }
+      } }
+  } },
+  { "$sort": { "_id": 1 } },
+  { "$project": { "_id": 0, "tipoTarefa": "$_id", "maisEficiente": "$maisEficiente", "modelos": "$modelos" } }
+]

@@ -1,0 +1,6 @@
+[
+  { "$group": { "_id": "$_id.hora", "pedidos": { "$sum": "$pedidos" },
+      "somaLatenciaMs": { "$sum": "$somaLatenciaMs" }, "respondidos": { "$sum": "$respondidos" } } },
+  { "$project": { "_id": 0, "hora": "$_id", "pedidos": 1,
+      "latenciaMediaMs": { "$cond": [ { "$gt": [ "$respondidos", 0 ] }, { "$divide": [ "$somaLatenciaMs", "$respondidos" ] }, null ] } } }
+]

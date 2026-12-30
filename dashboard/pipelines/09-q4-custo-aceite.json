@@ -1,0 +1,10 @@
+[
+  { "$group": {
+      "_id": { "tarefa": "$_id.missao", "modelo": "$_id.modelo" },
+      "custoEUR": { "$sum": "$custoEUR" },
+      "aceites": { "$sum": { "$add": [ "$aceites", "$aceitesComAlteracoes" ] } }
+  } },
+  { "$match": { "aceites": { "$gte": 30 } } },
+  { "$project": { "_id": 0, "tarefa": "$_id.tarefa", "modelo": "$_id.modelo",
+      "centimosPorAceite": { "$round": [ { "$multiply": [ 100, { "$divide": [ "$custoEUR", "$aceites" ] } ] }, 3 ] } } }
+]

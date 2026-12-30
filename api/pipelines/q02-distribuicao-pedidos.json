@@ -1,0 +1,45 @@
+[
+  { "$set": {
+      "tipoTarefa": { "$ifNull": [ "$_id.missao", "desconhecido" ] },
+      "linguagem":  { "$ifNull": [ "$_id.linguagem", "desconhecido" ] },
+      "projeto":    { "$ifNull": [ "$_id.projeto", "desconhecido" ] }
+  } },
+  { "$facet": {
+      "total": [
+        { "$group": { "_id": null, "pedidos": { "$sum": "$pedidos" } } }
+      ],
+      "porTipoTarefa": [
+        { "$group": { "_id": "$tipoTarefa", "pedidos": { "$sum": "$pedidos" } } },
+        { "$sort": { "pedidos": -1, "_id": 1 } },
+        { "$project": { "_id": 0, "tipoTarefa": "$_id", "pedidos": "$pedidos" } }
+      ],
+      "porLinguagem": [
+        { "$group": { "_id": "$linguagem", "pedidos": { "$sum": "$pedidos" } } },
+        { "$sort": { "pedidos": -1, "_id": 1 } },
+        { "$project": { "_id": 0, "linguagem": "$_id", "pedidos": "$pedidos" } }
+      ],
+      "porProjeto": [
+        { "$group": { "_id": "$projeto", "pedidos": { "$sum": "$pedidos" } } },
+        { "$lookup": { "from": "op_projetos", "localField": "_id", "foreignField": "_id", "as": "dadosProjeto" } },
+        { "$sort": { "pedidos": -1, "_id": 1 } },
+        { "$project": { "_id": 0, "projeto": "$_id", "nome": { "$ifNull": [ { "$first": "$dadosProjeto.nome" }, null ] }, "pedidos": "$pedidos" } }
+      ],
+      "combinado": [
+        { "$group": {
+            "_id": { "tipoTarefa": "$tipoTarefa", "linguagem": "$linguagem", "projeto": "$projeto" },
+            "pedidos": { "$sum": "$pedidos" }
+        } },
+        { "$sort": { "pedidos": -1, "_id": 1 } },
+        { "$replaceWith": { "$mergeObjects": [ "$_id", { "pedidos": "$pedidos" } ] } }
+      ]
+  } },
+  { "$set": { "total": { "$ifNull": [ { "$first": "$total.pedidos" }, 0 ] } } },
+  { "$set": {
+      "porTipoTarefa": { "$map": { "input": "$porTipoTarefa", "as": "l", "in": { "$mergeObjects": [ "$$l",
+        { "percentagem": { "$round": [ { "$multiply": [ 100, { "$divide": [ "$$l.pedidos", "$total" ] } ] }, 2 ] } } ] } } },
+      "porLinguagem": { "$map": { "input": "$porLinguagem", "as": "l", "in": { "$mergeObjects": [ "$$l",
+        { "percentagem": { "$round": [ { "$multiply": [ 100, { "$divide": [ "$$l.pedidos", "$total" ] } ] }, 2 ] } } ] } } },
+      "porProjeto": { "$map": { "input": "$porProjeto", "as": "l", "in": { "$mergeObjects": [ "$$l",
+        { "percentagem": { "$round": [ { "$multiply": [ 100, { "$divide": [ "$$l.pedidos", "$total" ] } ] }, 2 ] } } ] } } }
+  } }
+]

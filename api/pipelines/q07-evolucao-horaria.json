@@ -1,0 +1,23 @@
+[
+  { "$group": {
+      "_id": "$_id.hora",
+      "pedidos": { "$sum": "$pedidos" },
+      "somaLatenciaMs": { "$sum": "$somaLatenciaMs" },
+      "respondidos": { "$sum": "$respondidos" }
+  } },
+  { "$sort": { "pedidos": -1, "_id": 1 } },
+  { "$group": { "_id": null, "horas": { "$push": "$$ROOT" } } },
+  { "$unwind": { "path": "$horas", "includeArrayIndex": "posicao" } },
+  { "$sort": { "horas._id": 1 } },
+  { "$project": {
+      "_id": 0,
+      "hora": "$horas._id",
+      "pedidos": "$horas.pedidos",
+      "latenciaMediaMs": { "$cond": [
+        { "$gt": [ "$horas.respondidos", 0 ] },
+        { "$round": [ { "$divide": [ "$horas.somaLatenciaMs", "$horas.respondidos" ] }, 0 ] },
+        null
+      ] },
+      "maiorProcura": { "$lt": [ "$posicao", 3 ] }
+  } }
+]

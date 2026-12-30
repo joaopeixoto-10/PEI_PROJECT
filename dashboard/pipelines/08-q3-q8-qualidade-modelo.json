@@ -1,0 +1,17 @@
+[
+  { "$group": {
+      "_id": "$_id.modelo",
+      "avaliados": { "$sum": "$avaliados" },
+      "aceites": { "$sum": { "$add": [ "$aceites", "$aceitesComAlteracoes" ] } },
+      "gerados": { "$sum": "$testesGerados" },
+      "passaram": { "$sum": "$testesPassaram" }
+  } },
+  { "$project": { "_id": 0, "modelo": "$_id", "medidas": [
+      { "indicador": "Respostas aceites", "casos": "$aceites", "total": "$avaliados" },
+      { "indicador": "Testes que passam", "casos": "$passaram", "total": "$gerados" }
+  ] } },
+  { "$unwind": "$medidas" },
+  { "$match": { "medidas.total": { "$gte": 100 } } },
+  { "$project": { "modelo": 1, "indicador": "$medidas.indicador",
+      "percentagem": { "$round": [ { "$multiply": [ 100, { "$divide": [ "$medidas.casos", "$medidas.total" ] } ] }, 1 ] } } }
+]

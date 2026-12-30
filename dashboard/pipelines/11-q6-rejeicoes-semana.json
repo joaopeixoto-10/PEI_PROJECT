@@ -1,0 +1,4 @@
+[
+  { "$group": { "_id": { "semana": "$_id.semanaIso", "motivo": "$_id.motivo" }, "pedidos": { "$sum": "$pedidos" } } },
+  { "$project": { "_id": 0, "semana": "$_id.semana", "motivo": "$_id.motivo", "pedidos": 1 } }
+]

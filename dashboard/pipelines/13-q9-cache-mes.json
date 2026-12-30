@@ -1,0 +1,4 @@
+[
+  { "$project": { "_id": 0, "mes": "$_id", "custoPoupadoEUR": 1,
+      "percentagemCache": { "$multiply": [ 100, { "$divide": [ "$daCache", "$pedidos" ] } ] } } }
+]

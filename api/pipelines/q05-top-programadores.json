@@ -1,0 +1,24 @@
+[
+  { "$sort": { "_id.dia": -1 } },
+  { "$group": {
+      "_id": "$_id.programador",
+      "tokens": { "$sum": "$tokens" },
+      "custoEUR": { "$sum": "$custoEUR" },
+      "equipa": { "$first": "$equipa" },
+      "perfil": { "$first": "$perfil" }
+  } },
+  { "$sort": { "tokens": -1, "_id": 1 } },
+  { "$limit": 10 },
+  { "$lookup": { "from": "op_programadores", "localField": "_id", "foreignField": "_id", "as": "dadosProgramador" } },
+  { "$lookup": { "from": "op_equipas", "localField": "equipa", "foreignField": "_id", "as": "dadosEquipa" } },
+  { "$project": {
+      "_id": 0,
+      "programador": "$_id",
+      "nome": { "$first": "$dadosProgramador.nome" },
+      "perfil": "$perfil",
+      "equipa": "$equipa",
+      "nomeEquipa": { "$first": "$dadosEquipa.nome" },
+      "tokens": "$tokens",
+      "custoEUR": { "$round": [ "$custoEUR", 4 ] }
+  } }
+]

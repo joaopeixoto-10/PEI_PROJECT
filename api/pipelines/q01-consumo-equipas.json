@@ -1,0 +1,16 @@
+[
+  { "$match": { "_id.equipa": { "$ne": null } } },
+  { "$lookup": { "from": "op_equipas", "localField": "_id.equipa", "foreignField": "_id", "as": "dadosEquipa" } },
+  { "$sort": { "_id.mes": 1, "_id.equipa": 1 } },
+  { "$project": {
+      "_id": 0,
+      "mes": "$_id.mes",
+      "equipa": "$_id.equipa",
+      "nome": { "$first": "$dadosEquipa.nome" },
+      "tokens": "$tokens",
+      "custoEUR": { "$round": [ "$custoEUR", 4 ] },
+      "orcamentoEUR": "$orcamentoEUR",
+      "percentagemOrcamento": { "$round": [ "$percentagemOrcamento", 2 ] },
+      "acima80": "$acima80"
+  } }
+]
