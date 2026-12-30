@@ -408,7 +408,7 @@ components:
       description: Motivo da rejeição
       schema:
         type: string
-        enum: [xsd_invalido, modelo_nao_autorizado, dados_confidenciais, orcamento_esgotado, erro_modelo]
+        enum: [xsd_invalido, modelo_nao_autorizado, dados_confidenciais, orcamento_esgotado, erro_modelo, pedido_duplicado]
       example: orcamento_esgotado
     acima80:
       name: acima80

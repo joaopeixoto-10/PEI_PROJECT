@@ -8,8 +8,10 @@ function dataValida(texto) {
   return !isNaN(d) && d.toISOString().startsWith(texto);      // recusa datas como 2026-02-31
 }
 
-// Motivos que podem existir em motivoRejeicao: os dos CSV e o erro_modelo, registado pela API.
-const MOTIVOS = ["xsd_invalido", "modelo_nao_autorizado", "dados_confidenciais", "orcamento_esgotado", "erro_modelo"];
+// Motivos que podem existir em motivoRejeicao: os dos CSV e os dois que só a API regista
+// (erro_modelo e pedido_duplicado).
+const MOTIVOS = ["xsd_invalido", "modelo_nao_autorizado", "dados_confidenciais", "orcamento_esgotado",
+  "erro_modelo", "pedido_duplicado"];
 
 const PARAMETROS = {
   desde:   { valido: dataValida, formato: "uma data AAAA-MM-DD" },
