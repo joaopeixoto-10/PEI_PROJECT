@@ -86,8 +86,14 @@ router.post("/solicitacoes", async (req, res) => {
     return res.status(400).json({ estado: "rejeitado", motivo: "xsd_invalido", errosValidacao: errosLinhas });
   }
 
-  // 3. O mesmo código não pode ser usado duas vezes
+    // 3. O mesmo código não pode ser usado duas vezes. A tentativa fica guardada como rejeitada,
+  //    sem _id próprio, porque o código já pertence a outra solicitação.
   if (await solicitacoes.findOne({ _id: conteudo.codigo })) {
+    await solicitacoes.insertOne({
+      recebidaEm, xmlOriginal: xml, conteudo,
+      estado: "rejeitado", motivoRejeicao: "pedido_duplicado", errosValidacao: [],
+      consumo: null, resposta: null, chaveCache: null
+    });
     return res.status(409).json({ estado: "rejeitado", motivo: "pedido_duplicado", solicitacao: conteudo.codigo });
   }
 

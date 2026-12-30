@@ -40,6 +40,8 @@ router.post("/veredictos", async (req, res) => {
     motivoRecusa = "solicitacao_nao_respondida";
   } else if (conteudo.testes && solicitacao.conteudo.missao.tipo !== "testes") {
     motivoRecusa = "balanco_so_em_testes";
+      } else if (!conteudo.testes && solicitacao.conteudo.missao.tipo === "testes") {
+    motivoRecusa = "balanco_em_falta";
   } else if (conteudo.testes && conteudo.testes.passaram > conteudo.testes.gerados) {
     motivoRecusa = "passaram_excede_gerados";
   }

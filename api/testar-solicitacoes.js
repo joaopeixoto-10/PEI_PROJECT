@@ -43,7 +43,7 @@ async function enviar(descricao, xml) {
   } finally {
     await solicitacoes.deleteMany({ _id: { $in: [...ids, "R000099"] } });
     await cliente.db(process.env.DB_NAME).collection("op_cache").deleteMany({ solicitacaoOrigem: { $in: ids } });
-    await solicitacoes.deleteMany({ motivoRejeicao: "xsd_invalido", recebidaEm: { $gte: inicio } });
+       await solicitacoes.deleteMany({ motivoRejeicao: { $in: ["xsd_invalido", "pedido_duplicado"] }, recebidaEm: { $gte: inicio } });
     await saldos.deleteMany({ mes });                                   // repõe os saldos como estavam
     if (saldosAntes.length) await saldos.insertMany(saldosAntes);
     await cliente.close();

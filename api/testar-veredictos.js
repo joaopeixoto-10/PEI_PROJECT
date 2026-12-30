@@ -40,6 +40,8 @@ async function enviar(descricao, xml) {
     await bd.collection("op_veredictos").deleteMany({ _id: { $in: ids } });
     await enviar("passaram maior que gerados (esperado 422)",
       ler("validos/veredicto-testes.xml").replace(/passaram="\d+"/, 'passaram="20"'));
+          await enviar("missão testes sem balancoTestes (esperado 422)",
+      ler("validos/veredicto-testes.xml").replace(/<f:balancoTestes[^>]*\/>/, ""));
     await enviar("balancoTestes numa correção (esperado 422)",
       ler("validos/veredicto-testes.xml").replace("R000002", "R000001"));
   } finally {
