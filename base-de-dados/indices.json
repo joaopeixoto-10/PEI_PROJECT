@@ -1,0 +1,60 @@
+{
+  "bronze_avaliacoes": [],
+  "bronze_equipas": [],
+  "bronze_modelos": [],
+  "bronze_pedidos": [],
+  "bronze_programadores": [],
+  "bronze_projetos": [],
+  "bronze_templates": [],
+  "landing_csv": [],
+  "op_cache": [],
+  "op_equipas": [],
+  "op_modelos": [],
+  "op_programadores": [],
+  "op_projetos": [],
+  "op_saldos": [],
+  "op_solicitacoes": [
+    {
+      "key": {
+        "conteudo.equipa": 1,
+        "recebidaEm": 1
+      },
+      "name": "op_equipa_recebida"
+    },
+    {
+      "key": {
+        "chaveCache": 1
+      },
+      "name": "op_chave_cache"
+    }
+  ],
+  "op_templates": [],
+  "op_veredictos": [],
+  "ouro_cache_mes": [],
+  "ouro_consumo_programador_dia": [
+    {
+      "key": {
+        "_id.dia": 1
+      },
+      "name": "q5_dia"
+    }
+  ],
+  "ouro_desempenho_modelo": [],
+  "ouro_procura_diaria": [
+    {
+      "key": {
+        "_id.dia": 1
+      },
+      "name": "q2_dia"
+    }
+  ],
+  "ouro_procura_horaria": [],
+  "ouro_rejeicoes_semana": [],
+  "ouro_saldo_equipa_mes": [],
+  "ouro_templates_missao": [],
+  "prata_solicitacoes": [],
+  "quarentena_registos": [],
+  "sem_catalogo": [],
+  "sem_proveniencia": [],
+  "sem_qualidade": []
+}

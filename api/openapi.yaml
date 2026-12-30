@@ -2,7 +2,7 @@
 # Cada nova rota deve ser acrescentada aqui.
 openapi: 3.1.0
 info:
-  title: Gateway de IA da NortecSoft — Grupo XX
+  title: Gateway de IA da NortecSoft (Farol)
   version: 1.0.0
 servers:
   - url: /
@@ -71,6 +71,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SolicitacaoRejeitada" }
               example: { solicitacao: R024302, estado: rejeitado, motivo: pedido_duplicado }
+        "500": { $ref: "#/components/responses/ErroInterno" }
         "502":
           description: O modelo não respondeu
           content:
@@ -114,23 +115,247 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
         "422":
           description: O documento é válido, mas não cumpre as regras do contrato
           content:
             application/json:
               schema: { $ref: "#/components/schemas/VeredictoRecusado" }
+  /estatisticas/consumo-equipas:
+    get:
+      summary: Q1. Consumo mensal por equipa face ao orçamento
+      description: >
+        Tokens e custo de cada equipa em cada mês. acima80 é true quando o custo passa 80% do orçamento mensal.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/mes"
+        - $ref: "#/components/parameters/equipa"
+        - $ref: "#/components/parameters/acima80"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ConsumoEquipa" }
+              example:
+                - { mes: 2026-02, equipa: T01, nome: Plataforma Web, tokens: 1844160, custoEUR: 6.0154, orcamentoEUR: 6, percentagemOrcamento: 100.26, acima80: true }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/distribuicao-pedidos:
+    get:
+      summary: Q2. Distribuição dos pedidos por tipo de tarefa, linguagem e projeto
+      description: >
+        Conta todos os pedidos do período, incluindo os rejeitados e os da cache. Os pedidos com XML inválido aparecem como desconhecido, porque não foi possível ler o seu conteúdo.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/desde"
+        - $ref: "#/components/parameters/ate"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DistribuicaoPedidos" }
+              example:
+                total: 4214
+                porTipoTarefa:
+                  - { tipoTarefa: correcao, pedidos: 1287, percentagem: 30.54 }
+                porLinguagem:
+                  - { linguagem: java, pedidos: 697, percentagem: 16.54 }
+                porProjeto:
+                  - { projeto: P11, nome: Infraestrutura Cloud, pedidos: 388, percentagem: 9.21 }
+                combinado:
+                  - { tipoTarefa: correcao, linguagem: yaml, projeto: P11, pedidos: 109 }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/taxa-aceitacao:
+    get:
+      summary: Q3. Taxa de aceitação por modelo e por tipo de tarefa
+      description: >
+        Percentagem de respostas aceites (com ou sem alterações) entre as respostas avaliadas. As que não têm avaliação não contam.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/mes"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaxaAceitacao" }
+              example:
+                porModelo:
+                  - { modelo: M1, avaliados: 6286, aceites: 3724, aceitesComAlteracoes: 1247, taxaAceitacao: 79.08 }
+                porTipoTarefa:
+                  - { tipoTarefa: correcao, avaliados: 4336, aceites: 2708, aceitesComAlteracoes: 855, taxaAceitacao: 82.17 }
+                porModeloETipoTarefa:
+                  - { modelo: M1, tipoTarefa: correcao, avaliados: 2286, aceites: 1352, aceitesComAlteracoes: 451, taxaAceitacao: 78.87 }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/custo-resposta-aceite:
+    get:
+      summary: Q4. Custo por resposta aceite e modelo mais eficiente por tipo de tarefa
+      description: >
+        Custo total do modelo nessa tarefa a dividir pelo número de respostas aceites. Os modelos vêm do mais barato para o mais caro. O M5 é interno e tem preço 0, por isso convém ver também o segundo. Um modelo sem respostas aceites no período não aparece, porque a divisão não é possível.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/mes"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CustoRespostaAceite" }
+              example:
+                - tipoTarefa: correcao
+                  maisEficiente: M5
+                  modelos:
+                    - { modelo: M5, nome: local-coder, custoEUR: 0, avaliados: 284, respostasAceites: 218, custoPorRespostaAceiteEUR: 0 }
+                    - { modelo: M1, nome: nc-mini, custoEUR: 2.5471, avaliados: 2286, respostasAceites: 1803, custoPorRespostaAceiteEUR: 0.001413 }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/top-programadores:
+    get:
+      summary: Q5. Os 10 programadores com maior consumo num período
+      description: >
+        Por omissão ordena por tokens. A equipa e o perfil são os do último dia do período em que o programador fez pedidos.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/desde"
+        - $ref: "#/components/parameters/ate"
+        - $ref: "#/components/parameters/ordenar"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ConsumoProgramador" }
+              example:
+                - { programador: U031, nome: Rui Santos, perfil: senior, equipa: T01, nomeEquipa: Plataforma Web, tokens: 1454366, custoEUR: 4.2612 }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/pedidos-rejeitados:
+    get:
+      summary: Q6. Pedidos rejeitados por motivo, equipa e semana
+      description: >
+        Os tokens e o custo evitados são estimativas, calculadas com a média dos pedidos respondidos pelo mesmo modelo no mesmo tipo de tarefa. semEstimativa conta os pedidos em que não foi possível estimar.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/motivo"
+        - $ref: "#/components/parameters/equipa"
+        - $ref: "#/components/parameters/semana"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PedidosRejeitados" }
+              example:
+                porMotivo:
+                  - { motivo: modelo_nao_autorizado, pedidos: 1095, semEstimativa: 0, tokensEvitados: 3599699, custoEvitadoEUR: 10.1619 }
+                porMotivoEquipaESemana:
+                  - { semana: 2026-W02, equipa: T01, motivo: modelo_nao_autorizado, pedidos: 8, semEstimativa: 0, tokensEvitados: 26437, custoEvitadoEUR: 0.0355 }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/evolucao-horaria:
+    get:
+      summary: Q7. Pedidos e latência média por hora do dia
+      description: >
+        Horas em UTC. Só aparecem as horas com pedidos. maiorProcura assinala as três horas com mais pedidos.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/desde"
+        - $ref: "#/components/parameters/ate"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/HoraDoDia" }
+              example:
+                - { hora: 11, pedidos: 3505, latenciaMediaMs: 1204, maiorProcura: true }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/testes-que-passam:
+    get:
+      summary: Q8. Percentagem de testes gerados que passam
+      description: >
+        Soma dos testes que passaram a dividir pela soma dos testes gerados, por linguagem, por modelo e pelas duas em conjunto.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/mes"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TestesQuePassam" }
+              example:
+                porLinguagem:
+                  - { linguagem: python, testesGerados: 5480, testesPassaram: 4435, percentagemPassam: 80.93 }
+                porModelo:
+                  - { modelo: M4, testesGerados: 6735, testesPassaram: 5894, percentagemPassam: 87.51 }
+                porLinguagemEModelo:
+                  - { linguagem: java, modelo: M4, testesGerados: 1541, testesPassaram: 1363, percentagemPassam: 88.45 }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/peso-cache:
+    get:
+      summary: Q9. Peso da cache por mês
+      description: >
+        Percentagem dos pedidos respondidos pela cache. Os tokens e o custo poupados são estimativas, com o mesmo método da Q6.
+      tags: [Analítica]
+      parameters:
+        - $ref: "#/components/parameters/mes"
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PesoCache" }
+              example:
+                - { mes: 2026-06, pedidos: 4167, daCache: 312, percentagemCache: 7.49, tokensPoupados: 1036796, custoPoupadoEUR: 2.2112, semEstimativa: 0 }
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
+  /estatisticas/comparacao-templates:
+    get:
+      summary: Q10. Comparação entre versões do template por tipo de tarefa
+      description: >
+        Tokens médios por pedido e taxa de aceitação de cada versão. As variações comparam a versão mais recente com a mais antiga e ficam a null se só houver uma.
+      tags: [Analítica]
+      responses:
+        "200":
+          description: Resultado da consulta (vazio se não houver dados para os filtros)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ComparacaoTemplates" }
+              example:
+                - tipoTarefa: correcao
+                  versoes:
+                    - { versao: 1, pedidos: 4124, avaliados: 2455, tokensPorPedido: 2369.8, taxaAceitacao: 75.97 }
+                    - { versao: 2, pedidos: 3177, avaliados: 1881, tokensPorPedido: 1885.7, taxaAceitacao: 90.27 }
+                  variacaoTokensPct: -20.4
+                  variacaoTaxaPontos: 14.3
+        "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
   /estatisticas/estados:
     get:
-      summary: Número de pedidos por estado (exemplo)
+      summary: Número de pedidos por estado
+      tags: [Analítica]
       parameters:
-        - name: desde
-          in: query
-          description: Data inicial (inclusive)
-          schema: { type: string, format: date }
-        - name: ate
-          in: query
-          description: Data final (exclusive)
-          schema: { type: string, format: date }
+        - $ref: "#/components/parameters/desde"
+        - $ref: "#/components/parameters/ate"
       responses:
         "200":
           description: Lista de estados com o número de pedidos
@@ -144,8 +369,211 @@ paths:
                     estado: { type: string }
                     pedidos: { type: integer }
         "400": { $ref: "#/components/responses/Erro" }
+        "500": { $ref: "#/components/responses/ErroInterno" }
 components:
+  parameters:
+    desde:
+      name: desde
+      in: query
+      description: Data inicial, inclusive (AAAA-MM-DD)
+      schema: { type: string, format: date }
+      example: 2026-03-01
+    ate:
+      name: ate
+      in: query
+      description: Data final, exclusive (AAAA-MM-DD)
+      schema: { type: string, format: date }
+      example: 2026-04-01
+    mes:
+      name: mes
+      in: query
+      description: Mês (AAAA-MM). Sem este parâmetro são usados todos os meses.
+      schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+      example: 2026-03
+    semana:
+      name: semana
+      in: query
+      description: Semana ISO (AAAA-Wnn)
+      schema: { type: string, pattern: "^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$" }
+      example: 2026-W13
+    equipa:
+      name: equipa
+      in: query
+      description: Código da equipa
+      schema: { type: string, pattern: "^T[0-9]{2}$" }
+      example: T03
+    motivo:
+      name: motivo
+      in: query
+      description: Motivo da rejeição
+      schema:
+        type: string
+        enum: [xsd_invalido, modelo_nao_autorizado, dados_confidenciais, orcamento_esgotado, erro_modelo]
+      example: orcamento_esgotado
+    acima80:
+      name: acima80
+      in: query
+      description: true mostra só as equipas acima de 80% do orçamento, false só as restantes
+      schema: { type: boolean }
+    ordenar:
+      name: ordenar
+      in: query
+      description: Medida de consumo usada para ordenar
+      schema: { type: string, enum: [tokens, custo], default: tokens }
   schemas:
+    ConsumoEquipa:
+      type: object
+      properties:
+        mes: { type: string }
+        equipa: { type: string }
+        nome: { type: string }
+        tokens: { type: integer }
+        custoEUR: { type: number }
+        orcamentoEUR: { type: [number, "null"] }
+        percentagemOrcamento: { type: [number, "null"] }
+        acima80: { type: [boolean, "null"] }
+    DistribuicaoPedidos:
+      type: object
+      properties:
+        total: { type: integer }
+        porTipoTarefa:
+          type: array
+          items:
+            type: object
+            properties:
+              tipoTarefa: { type: string }
+              pedidos: { type: integer }
+              percentagem: { type: number }
+        porLinguagem:
+          type: array
+          items:
+            type: object
+            properties:
+              linguagem: { type: string }
+              pedidos: { type: integer }
+              percentagem: { type: number }
+        porProjeto:
+          type: array
+          items:
+            type: object
+            properties:
+              projeto: { type: string }
+              nome: { type: [string, "null"] }
+              pedidos: { type: integer }
+              percentagem: { type: number }
+        combinado:
+          type: array
+          items:
+            type: object
+            properties:
+              tipoTarefa: { type: string }
+              linguagem: { type: string }
+              projeto: { type: string }
+              pedidos: { type: integer }
+    LinhaAceitacao:
+      type: object
+      properties:
+        modelo: { type: string }
+        tipoTarefa: { type: string }
+        avaliados: { type: integer }
+        aceites: { type: integer }
+        aceitesComAlteracoes: { type: integer }
+        taxaAceitacao: { type: number }
+    TaxaAceitacao:
+      type: object
+      properties:
+        porModelo: { type: array, items: { $ref: "#/components/schemas/LinhaAceitacao" } }
+        porTipoTarefa: { type: array, items: { $ref: "#/components/schemas/LinhaAceitacao" } }
+        porModeloETipoTarefa: { type: array, items: { $ref: "#/components/schemas/LinhaAceitacao" } }
+    CustoRespostaAceite:
+      type: object
+      properties:
+        tipoTarefa: { type: string }
+        maisEficiente: { type: string, description: Modelo com o menor custo por resposta aceite }
+        modelos:
+          type: array
+          description: Do mais barato para o mais caro
+          items:
+            type: object
+            properties:
+              modelo: { type: string }
+              nome: { type: string }
+              custoEUR: { type: number }
+              avaliados: { type: integer }
+              respostasAceites: { type: integer }
+              custoPorRespostaAceiteEUR: { type: number }
+    ConsumoProgramador:
+      type: object
+      properties:
+        programador: { type: string }
+        nome: { type: string }
+        perfil: { type: string, enum: [estagiario, junior, pleno, senior] }
+        equipa: { type: string }
+        nomeEquipa: { type: string }
+        tokens: { type: integer }
+        custoEUR: { type: number }
+    LinhaRejeicao:
+      type: object
+      properties:
+        semana: { type: string }
+        equipa: { type: [string, "null"] }
+        motivo: { type: string }
+        pedidos: { type: integer }
+        semEstimativa: { type: integer }
+        tokensEvitados: { type: number }
+        custoEvitadoEUR: { type: number }
+    PedidosRejeitados:
+      type: object
+      properties:
+        porMotivo: { type: array, items: { $ref: "#/components/schemas/LinhaRejeicao" } }
+        porMotivoEquipaESemana: { type: array, items: { $ref: "#/components/schemas/LinhaRejeicao" } }
+    HoraDoDia:
+      type: object
+      properties:
+        hora: { type: integer, minimum: 0, maximum: 23 }
+        pedidos: { type: integer }
+        latenciaMediaMs: { type: [number, "null"] }
+        maiorProcura: { type: boolean }
+    LinhaTestes:
+      type: object
+      properties:
+        linguagem: { type: string }
+        modelo: { type: string }
+        testesGerados: { type: integer }
+        testesPassaram: { type: integer }
+        percentagemPassam: { type: number }
+    TestesQuePassam:
+      type: object
+      properties:
+        porLinguagem: { type: array, items: { $ref: "#/components/schemas/LinhaTestes" } }
+        porModelo: { type: array, items: { $ref: "#/components/schemas/LinhaTestes" } }
+        porLinguagemEModelo: { type: array, items: { $ref: "#/components/schemas/LinhaTestes" } }
+    PesoCache:
+      type: object
+      properties:
+        mes: { type: string }
+        pedidos: { type: integer }
+        daCache: { type: integer }
+        percentagemCache: { type: number }
+        tokensPoupados: { type: number }
+        custoPoupadoEUR: { type: number }
+        semEstimativa: { type: integer, description: Pedidos da cache sem média de referência para estimar }
+    ComparacaoTemplates:
+      type: object
+      properties:
+        tipoTarefa: { type: string }
+        versoes:
+          type: array
+          items:
+            type: object
+            properties:
+              versao: { type: integer }
+              pedidos: { type: integer }
+              avaliados: { type: integer }
+              tokensPorPedido: { type: number }
+              taxaAceitacao: { type: [number, "null"] }
+        variacaoTokensPct: { type: [number, "null"] }
+        variacaoTaxaPontos: { type: [number, "null"] }
     CodigoSolicitacao:
       type: string
       pattern: "^R[0-9]{6}$"
@@ -221,8 +649,14 @@ components:
         mensagem: { type: string }
       required: [erro, mensagem]
   responses:
+    ErroInterno:
+      description: Falha do servidor, por exemplo sem ligação ao MongoDB
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+          example: { erro: erro_interno, mensagem: Erro interno do servidor }
     Erro:
-      description: Erro
+      description: Pedido inválido
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Erro" }

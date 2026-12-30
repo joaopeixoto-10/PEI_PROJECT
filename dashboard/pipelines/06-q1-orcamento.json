@@ -1,0 +1,5 @@
+[
+  { "$match": { "_id.equipa": { "$ne": null } } },
+  { "$project": { "_id": 0, "mes": "$_id.mes", "equipa": "$_id.equipa",
+      "percentagemOrcamento": { "$round": [ "$percentagemOrcamento", 1 ] } } }
+]

@@ -1,0 +1,6 @@
+[
+  { "$group": { "_id": { "linguagem": "$_id.linguagem", "tarefa": "$_id.missao" }, "pedidos": { "$sum": "$pedidos" } } },
+  { "$project": { "_id": 0,
+      "linguagem": { "$ifNull": [ "$_id.linguagem", "desconhecido" ] },
+      "tarefa": { "$ifNull": [ "$_id.tarefa", "desconhecido" ] }, "pedidos": 1 } }
+]

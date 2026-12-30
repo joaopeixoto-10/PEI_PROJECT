@@ -1,0 +1,9 @@
+[
+  { "$match": { "script": "medallion/03-ouro.js", "estado": "concluida" } },
+  { "$sort": { "terminadaEm": -1 } },
+  { "$limit": 1 },
+  { "$project": {
+      "_id": 0, "atualizadoEm": "$terminadaEm", "script": 1, "agente": 1,
+      "pedidosLidos": "$registosLidos", "gruposEscritos": "$registosEscritos"
+  } }
+]

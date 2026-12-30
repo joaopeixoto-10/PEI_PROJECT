@@ -1,0 +1,5 @@
+[
+  { "$group": { "_id": null, "avaliados": { "$sum": "$avaliados" },
+      "aceites": { "$sum": { "$add": [ "$aceites", "$aceitesComAlteracoes" ] } } } },
+  { "$project": { "_id": 0, "taxaAceitacao": { "$multiply": [ 100, { "$divide": [ "$aceites", "$avaliados" ] } ] } } }
+]

@@ -1,0 +1,28 @@
+[
+  { "$facet": {
+      "porMotivo": [
+        { "$group": {
+            "_id": "$_id.motivo",
+            "pedidos": { "$sum": "$pedidos" },
+            "semEstimativa": { "$sum": "$semEstimativa" },
+            "tokensEvitados": { "$sum": "$tokensEvitadosEstimados" },
+            "custoEvitadoEUR": { "$sum": "$custoEvitadoEUR" }
+        } },
+        { "$sort": { "pedidos": -1, "_id": 1 } },
+        { "$project": {
+            "_id": 0, "motivo": "$_id", "pedidos": "$pedidos", "semEstimativa": "$semEstimativa",
+            "tokensEvitados": { "$round": [ "$tokensEvitados", 0 ] },
+            "custoEvitadoEUR": { "$round": [ "$custoEvitadoEUR", 4 ] }
+        } }
+      ],
+      "porMotivoEquipaESemana": [
+        { "$sort": { "_id.semanaIso": 1, "_id.equipa": 1, "_id.motivo": 1 } },
+        { "$project": {
+            "_id": 0, "semana": "$_id.semanaIso", "equipa": "$_id.equipa", "motivo": "$_id.motivo",
+            "pedidos": "$pedidos", "semEstimativa": "$semEstimativa",
+            "tokensEvitados": { "$round": [ "$tokensEvitadosEstimados", 0 ] },
+            "custoEvitadoEUR": { "$round": [ "$custoEvitadoEUR", 4 ] }
+        } }
+      ]
+  } }
+]
