@@ -2,7 +2,17 @@
 
 A pasta `pipelines/` tem a pipeline de cada gráfico, pronta a colar na barra **Query** do Atlas Charts.
 Todas leem as coleções `ouro_` e `sem_` da base `pei`. O `$lookup` não é usado, porque a barra Query não o aceita.
-As 14 pipelines foram executadas no Atlas do grupo a 29/12/2026.
+A dashboard foi criada no Atlas do grupo a 30/12/2026, com o nome `Farol` e 17 visualizações.
+
+`Farol.charts` é a dashboard completa, exportada do Charts.
+
+## Importar a dashboard
+
+1. No Charts, abrir a seta ao lado de **Add Dashboard** e escolher **Import dashboard from file**.
+2. Escolher `Farol.charts` e carregar em **Next**.
+3. Ligar cada coleção à base `pei` do cluster (no lápis de cada linha, **Connect now**) e guardar.
+
+As secções seguintes descrevem cada gráfico e permitem refazê-lo à mão.
 
 ## Antes de começar
 
@@ -25,17 +35,17 @@ As pipelines já devolvem um valor por ponto. Por isso, a agregação do eixo po
 | Título | Coleção | Pipeline | Tipo | Campo |
 |---|---|---|---|---|
 | Pedidos | `ouro_cache_mes` | nenhuma | Number | SUM de `pedidos` |
-| Custo total (EUR) | `ouro_saldo_equipa_mes` | nenhuma | Number | SUM de `custoEUR` |
-| Taxa de aceitação (%) | `ouro_desempenho_modelo` | 04 | Number | `taxaAceitacao` |
-| Respondidos pela cache (%) | `ouro_cache_mes` | 05 | Number | `percentagemCache` |
+| Custo total | `ouro_saldo_equipa_mes` | nenhuma | Number | SUM de `custoEUR` |
+| Aceitação | `ouro_desempenho_modelo` | 04 | Number | `taxaAceitacao` |
+| Da cache | `ouro_cache_mes` | 05 | Number | `percentagemCache` |
 
 ## Contexto da camada semântica
 
 | Título | Coleção | Pipeline | Tipo | Campos |
 |---|---|---|---|---|
-| Última atualização e origem | `sem_proveniencia` | 01 | Data Table | `atualizadoEm`, `script`, `pedidosLidos`, `gruposEscritos` |
+| Última atualização e origem | `sem_proveniencia` | 01 | Data Table | `atualizadoEm`, `script`, `pedidosLidos` |
 | Qualidade dos dados | `sem_qualidade` | 02 | Data Table | `indicador`, `casos`, `total`, `percentagem` |
-| O que mede cada indicador | `sem_catalogo` | 03 | Data Table | `questao`, `indicador`, `descricao`, `colecao` (ordenar por `ordem`) |
+| O que mede cada indicador | `sem_catalogo` | 03 | Data Table | `ordem`, `indicador`, `descricao`, `unidades`, `colecao` |
 
 ## Gráficos
 
@@ -44,7 +54,7 @@ As pipelines já devolvem um valor por ponto. Por isso, a agregação do eixo po
 | Q1. Que equipas gastam mais de 80% do orçamento? | `ouro_saldo_equipa_mes` | 06 | Heatmap | X `mes`, Y `equipa`, Intensity `percentagemOrcamento` |
 | Q2. Em que linguagens e tarefas se usa mais a IA? | `ouro_procura_diaria` | 07 | Stacked Bar | Y `linguagem`, X `pedidos`, Series `tarefa` |
 | Q3 e Q8. Que modelos dão melhores respostas? (%) | `ouro_desempenho_modelo` | 08 | Grouped Column | X `modelo`, Y `percentagem`, Series `indicador` |
-| Q4. Quanto custa uma resposta aceite em cada modelo? (cêntimos) | `ouro_desempenho_modelo` | 09 | Grouped Column | X `tarefa`, Y `centimosPorAceite`, Series `modelo` |
+| Q4. Quanto custa uma resposta aceite? (cêntimos) | `ouro_desempenho_modelo` | 09 | Grouped Column | X `tarefa`, Y `centimosPorAceite`, Series `modelo` |
 | Q5. Quem consome mais tokens? (10 primeiros) | `ouro_consumo_programador_dia` | 10 | Bar | Y `programador` (ordenar por valor), X `tokens` |
 | Q6. Porque são rejeitados os pedidos em cada semana? | `ouro_rejeicoes_semana` | 11 | Stacked Column | X `semana`, Y `pedidos`, Series `motivo` |
 | Q7. A que horas há mais pedidos? (UTC) | `ouro_procura_horaria` | 12 | Column | X `hora`, Y `pedidos` |
@@ -76,4 +86,4 @@ Os gráficos das outras coleções não têm estes campos e devem ignorar os fil
 3. Abrir a ligação numa janela anónima e confirmar que todos os gráficos aparecem.
 4. Colocar a ligação na capa e no capítulo 6 do relatório.
 
-Para a entrega, exportar também a dashboard em ficheiro (**Export as .charts**) para esta pasta.
+Depois de alterar a dashboard, voltar a exportá-la (**Export as .charts**) para `Farol.charts`.

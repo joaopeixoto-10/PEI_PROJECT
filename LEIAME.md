@@ -14,7 +14,7 @@ tp-pei/
 │   └── pedidos.http     pedidos de teste (extensão REST Client do VS Code)
 ├── medallion/           scripts mongosh do processamento Medallion
 ├── semantica/           scripts mongosh da camada semântica
-├── dashboard/           pipelines dos gráficos do Atlas Charts e guia de montagem
+├── dashboard/           dashboard exportada (Farol.charts), pipelines dos gráficos e guia
 ├── base-de-dados/       exportação da base do Atlas e scripts para a repor
 └── dados/               CSV e metadados para a carga inicial
 ```
