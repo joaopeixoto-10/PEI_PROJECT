@@ -4,7 +4,12 @@
   { "$project": {
       "_id": 0,
       "ordem": { "$toInt": { "$substrCP": [ "$perguntas", 1, 2 ] } },
-      "questao": "$perguntas", "indicador": "$titulo", "descricao": 1, "grao": 1, "colecao": "$_id"
+      "questao": "$perguntas", "indicador": "$titulo", "descricao": 1, "grao": 1, "colecao": "$_id",
+      "unidades": { "$sortArray": { "input": { "$setDifference": [ "$campos.unidade", [ null ] ] }, "sortBy": 1 } }
   } },
+  { "$set": { "unidades": { "$cond": [ { "$eq": [ "$unidades", [] ] }, "contagem", { "$reduce": {
+      "input": "$unidades", "initialValue": "",
+      "in": { "$concat": [ "$$value", { "$cond": [ { "$eq": [ "$$value", "" ] }, "", ", " ] }, "$$this" ] }
+  } } ] } } },
   { "$sort": { "ordem": 1 } }
 ]

@@ -3,7 +3,9 @@
   { "$sort": { "terminadaEm": -1 } },
   { "$limit": 1 },
   { "$project": {
-      "_id": 0, "atualizadoEm": "$terminadaEm", "script": 1, "agente": 1,
+      "_id": 0,
+      "atualizadoEm": { "$dateToString": { "date": "$terminadaEm", "format": "%Y-%m-%d %H:%M", "timezone": "Europe/Lisbon" } },
+      "script": 1, "agente": 1,
       "pedidosLidos": "$registosLidos", "gruposEscritos": "$registosEscritos"
   } }
 ]
