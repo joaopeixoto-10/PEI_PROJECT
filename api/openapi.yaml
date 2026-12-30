@@ -12,7 +12,7 @@ paths:
       summary: Submeter uma solicitação de assistência
       description: >
         Valida o XML com o XSD, converte-o em JSON com o XSLT, aplica as políticas, procura na cache e,
-        se for preciso, chama o modelo. O pedido fica sempre registado em op_solicitacoes, exceto se o código já existir.
+        se for preciso, chama o modelo. O pedido fica sempre registado em op_solicitacoes.
       tags: [Pedidos]
       requestBody:
         required: true
@@ -211,7 +211,7 @@ components:
       properties:
         erro:
           type: string
-          enum: [solicitacao_inexistente, solicitacao_nao_respondida, balanco_so_em_testes, passaram_excede_gerados]
+          enum: [solicitacao_inexistente, solicitacao_nao_respondida, balanco_so_em_testes, balanco_em_falta, passaram_excede_gerados]
         solicitacao: { $ref: "#/components/schemas/CodigoSolicitacao" }
         aceite: { type: boolean, enum: [false] }
     Erro:
